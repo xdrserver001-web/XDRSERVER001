@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEXUS // Sistema de Reportes</title>
+    <title>NEXUS // Sistema de Reportes Operativos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -66,6 +66,8 @@
         .btn-danger:hover { background: var(--danger); color: white; box-shadow: 0 0 15px rgba(255, 56, 96, 0.4); }
         .btn-success { background: transparent; color: var(--success); border: 1px solid var(--success); }
         .btn-success:hover { background: var(--success); color: var(--bg-dark); box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); }
+        .btn-warning { background: transparent; color: var(--warning); border: 1px solid var(--warning); }
+        .btn-warning:hover { background: var(--warning); color: var(--bg-dark); box-shadow: 0 0 15px rgba(255, 184, 0, 0.4); }
         .btn-block { width: 100%; }
         .btn-small { padding: 0.5rem 1rem; font-size: 0.75rem; }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -117,6 +119,8 @@
         .report-card.priority-alta { border-left-color: var(--warning); }
         .report-card.priority-media { border-left-color: var(--success); }
         .report-card.priority-baja { border-left-color: var(--cyan); }
+        .report-card.verified { border-left-color: var(--success); background: rgba(0, 255, 136, 0.03); }
+        .report-card.verified::after { content: '✓ VERIFICADO'; position: absolute; top: 10px; right: 20px; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--success); letter-spacing: 2px; padding: 0.2rem 0.6rem; border: 1px solid var(--success); border-radius: 2px; }
         .report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
         .report-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; font-weight: 600; color: var(--text); letter-spacing: 1px; }
         .report-meta { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -125,14 +129,15 @@
         .badge-type { background: rgba(255, 0, 234, 0.1); color: var(--magenta); border-color: var(--magenta); }
         .badge-priority { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
         .badge-status { background: rgba(0, 255, 136, 0.1); color: var(--success); border-color: var(--success); }
-        .badge-status.pendiente { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
-        .badge-status.en_proceso { background: rgba(0, 240, 255, 0.1); color: var(--cyan); border-color: var(--cyan); }
+        .badge-verified { background: rgba(0, 255, 136, 0.2); color: var(--success); border-color: var(--success); }
+        .badge-pending { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
         .report-content { color: var(--text-dim); margin-bottom: 1rem; font-size: 0.95rem; }
         .report-field { margin-bottom: 0.3rem; padding: 0.2rem 0; font-family: 'Rajdhani', sans-serif; }
         .report-field strong { color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; margin-right: 0.5rem; }
         .report-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 0.75rem; }
         .report-date { color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px; }
         .report-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .verified-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(0, 255, 136, 0.05); border-left: 2px solid var(--success); font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--success); letter-spacing: 1px; }
 
         .config-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: var(--bg-panel); padding: 0.5rem; border: 1px solid var(--border); flex-wrap: wrap; }
         .tab-btn { padding: 0.75rem 1.5rem; background: transparent; border: 1px solid transparent; color: var(--text-dim); font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 1.5px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem; }
@@ -212,7 +217,7 @@
             <div class="corner corner-bl"></div><div class="corner corner-br"></div>
             <div class="login-header">
                 <div class="logo-glitch">NEXUS</div>
-                <div class="subtitle">// SISTEMA DE REPORTES v2.2</div>
+                <div class="subtitle">// SISTEMA DE REPORTES OPERATIVOS v3.0</div>
                 <div class="status-line"><span class="status-dot"></span><span>SYSTEM ONLINE</span></div>
             </div>
             <form id="loginForm" class="login-form">
@@ -253,7 +258,6 @@
         </nav>
 
         <main class="main-content">
-            <!-- DASHBOARD -->
             <section id="dashboard" class="section active">
                 <div class="section-header">
                     <div>
@@ -263,7 +267,6 @@
                     <div class="user-info"><span class="user-icon">◉</span> <span id="currentUserDisplay"></span></div>
                 </div>
 
-                <!-- 🆕 FILTRO POR DEPARTAMENTO EN DASHBOARD -->
                 <div class="panel filters-panel" style="margin-bottom: 1.5rem;">
                     <div class="filters">
                         <label class="cyber-label" style="margin:0;"><span class="label-prefix">&gt;</span>FILTRAR POR DEPARTAMENTO:</label>
@@ -276,19 +279,18 @@
                 <div class="stats-grid" id="statsGrid"></div>
                 <div class="panel">
                     <div class="panel-header">
-                        <h3><span class="title-accent">▸</span> REPORTES RECIENTES</h3>
+                        <h3><span class="title-accent">▸</span> HISTORIAL DE REPORTES OPERATIVOS</h3>
                         <div class="panel-indicator"></div>
                     </div>
                     <div id="recentReportsList" class="reports-list"></div>
                 </div>
             </section>
 
-            <!-- REPORTES -->
             <section id="reports" class="section">
                 <div class="section-header">
                     <div>
-                        <h2 class="section-title"><span class="title-accent">//</span> GESTIÓN DE REPORTES</h2>
-                        <div class="section-subtitle">REGISTRO Y SEGUIMIENTO</div>
+                        <h2 class="section-title"><span class="title-accent">//</span> REPORTES OPERATIVOS</h2>
+                        <div class="section-subtitle">REGISTRO DE ACCIONES REALIZADAS</div>
                     </div>
                     <button class="btn btn-cyber" id="newReportBtn"><span class="btn-icon">+</span> NUEVO REPORTE</button>
                 </div>
@@ -298,9 +300,8 @@
                         <select id="filterReportType"><option value="">◈ Todos los tipos</option></select>
                         <select id="filterStatus">
                             <option value="">◈ Todos los estados</option>
-                            <option value="pendiente">⏳ Pendiente</option>
-                            <option value="en_proceso">⟳ En Proceso</option>
-                            <option value="resuelto">✓ Resuelto</option>
+                            <option value="pendiente">⏳ Pendiente de verificación</option>
+                            <option value="verificado">✓ Verificados</option>
                         </select>
                         <button class="btn btn-ghost" id="clearFiltersBtn">LIMPIAR</button>
                     </div>
@@ -308,7 +309,6 @@
                 <div id="reportsList" class="reports-list"></div>
             </section>
 
-            <!-- CONFIG -->
             <section id="config" class="section">
                 <div class="section-header">
                     <div>
@@ -340,7 +340,7 @@
     <!-- MODAL REPORTE -->
     <div id="reportModal" class="modal">
         <div class="modal-content modal-large">
-            <div class="modal-header"><h3 id="reportModalTitle">NUEVO REPORTE</h3><button class="close-btn" data-close="reportModal">×</button></div>
+            <div class="modal-header"><h3 id="reportModalTitle">NUEVO REPORTE OPERATIVO</h3><button class="close-btn" data-close="reportModal">×</button></div>
             <form id="reportForm" class="modal-body">
                 <div class="form-row">
                     <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>DEPARTAMENTO</label><select id="reportDepartment" required></select></div>
@@ -351,14 +351,11 @@
                     <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>PRIORIDAD</label>
                         <select id="reportPriority" required><option value="baja">BAJA</option><option value="media" selected>MEDIA</option><option value="alta">ALTA</option><option value="urgente">URGENTE</option></select>
                     </div>
-                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>ESTADO</label>
-                        <select id="reportStatus"><option value="pendiente">PENDIENTE</option><option value="en_proceso">EN PROCESO</option><option value="resuelto">RESUELTO</option></select>
-                    </div>
                 </div>
-                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOTAS</label><textarea id="reportNotes" placeholder="Información adicional..."></textarea></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOTAS / OBSERVACIONES</label><textarea id="reportNotes" placeholder="Información adicional sobre la acción realizada..."></textarea></div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-ghost" data-close="reportModal">CANCELAR</button>
-                    <button type="submit" class="btn btn-cyber">[ GUARDAR ]</button>
+                    <button type="submit" class="btn btn-cyber">[ GUARDAR REPORTE ]</button>
                 </div>
             </form>
         </div>
@@ -462,12 +459,12 @@
     <!-- MODAL VER REPORTE -->
     <div id="viewReportModal" class="modal">
         <div class="modal-content modal-large">
-            <div class="modal-header"><h3>DETALLE DEL REPORTE</h3><button class="close-btn" data-close="viewReportModal">×</button></div>
+            <div class="modal-header"><h3>DETALLE DEL REPORTE OPERATIVO</h3><button class="close-btn" data-close="viewReportModal">×</button></div>
             <div id="viewReportContent" class="modal-body"></div>
         </div>
     </div>
 
-    <!-- 🔐 MODAL CLAVE MAESTRA -->
+    <!-- MODAL CLAVE MAESTRA -->
     <div id="masterKeyModal" class="modal">
         <div class="modal-content">
             <div class="modal-header"><h3>🔐 CLAVE MAESTRA REQUERIDA</h3><button class="close-btn" data-close="masterKeyModal">×</button></div>
@@ -494,9 +491,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     
     <script>
-        // ============================================================
-        // CONFIGURACIÓN FIREBASE
-        // ============================================================
         const firebaseConfig = {
             apiKey: "AIzaSyDQAxSfEdcTOYXzU4OJ6GE_r6D1Fnnu3fM",
             authDomain: "pwrep001.firebaseapp.com",
@@ -513,8 +507,6 @@
         
         const DEFAULT_ADMIN = { username: "admin", password: "sander.2020", role: "admin" };
         const ENCRYPTION_KEY = "nexus_cyber_sander_2026_secure_key";
-        
-        // 🔐 CLAVE MAESTRA PARA ELIMINAR
         const MASTER_KEY = "20202020";
         
         firebase.initializeApp(firebaseConfig);
@@ -524,8 +516,7 @@
         let appState = { 
             currentUser: null, departments: [], reportTypes: [], reports: [], users: [], 
             currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null,
-            dashboardDeptFilter: '',
-            pendingDeleteAction: null
+            dashboardDeptFilter: '', pendingDeleteAction: null
         };
         
         const CryptoUtils = {
@@ -559,7 +550,15 @@
                 const { fields, notes, ...rest } = data;
                 const toSave = { ...rest, encryptedFields: CryptoUtils.encryptObject(fields || {}), encryptedNotes: CryptoUtils.encrypt(notes || ''), updatedAt: new Date().toISOString() };
                 if (data.id) { await db.collection('reports').doc(data.id).update(toSave); } 
-                else { delete toSave.id; toSave.createdAt = new Date().toISOString(); toSave.createdBy = appState.currentUser.username; toSave.status = toSave.status || 'pendiente'; await db.collection('reports').add(toSave); }
+                else { delete toSave.id; toSave.createdAt = new Date().toISOString(); toSave.createdBy = appState.currentUser.username; toSave.status = 'pendiente'; await db.collection('reports').add(toSave); }
+            },
+            async verifyReport(id, adminUsername) {
+                await db.collection('reports').doc(id).update({
+                    status: 'verificado',
+                    verifiedBy: adminUsername,
+                    verifiedAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                });
             },
             async deleteReport(id) { await db.collection('reports').doc(id).delete(); },
             async getUsers() { const snap = await db.collection('users').get(); return snap.docs.map(doc => ({ uid: doc.id, ...doc.data() })); },
@@ -592,9 +591,7 @@
             }
         };
 
-        // ============================================================
-        // 🔐 SISTEMA DE CLAVE MAESTRA
-        // ============================================================
+        // CLAVE MAESTRA
         function requestMasterKey(action) {
             return new Promise((resolve) => {
                 appState.pendingDeleteAction = { action, resolve };
@@ -608,13 +605,9 @@
         document.getElementById('confirmMasterKey').addEventListener('click', () => {
             const input = document.getElementById('masterKeyInput').value;
             const errorDiv = document.getElementById('masterKeyError');
-            
             if (input === MASTER_KEY) {
                 closeModal('masterKeyModal');
-                if (appState.pendingDeleteAction) {
-                    appState.pendingDeleteAction.resolve(true);
-                    appState.pendingDeleteAction = null;
-                }
+                if (appState.pendingDeleteAction) { appState.pendingDeleteAction.resolve(true); appState.pendingDeleteAction = null; }
             } else {
                 errorDiv.textContent = '⚠ CLAVE MAESTRA INCORRECTA';
                 errorDiv.style.display = 'block';
@@ -622,23 +615,10 @@
                 document.getElementById('masterKeyInput').focus();
             }
         });
+        document.getElementById('masterKeyInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('confirmMasterKey').click(); });
+        document.querySelector('[data-close="masterKeyModal"]').addEventListener('click', () => { if (appState.pendingDeleteAction) { appState.pendingDeleteAction.resolve(false); appState.pendingDeleteAction = null; } });
 
-        // Enter en el input de clave maestra
-        document.getElementById('masterKeyInput').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') document.getElementById('confirmMasterKey').click();
-        });
-
-        // Cerrar modal de clave maestra cancela la acción
-        document.querySelector('[data-close="masterKeyModal"]').addEventListener('click', () => {
-            if (appState.pendingDeleteAction) {
-                appState.pendingDeleteAction.resolve(false);
-                appState.pendingDeleteAction = null;
-            }
-        });
-
-        // ============================================================
         // LOGIN
-        // ============================================================
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const username = document.getElementById('loginUser').value.trim();
@@ -687,7 +667,7 @@
         function showLogin() { document.getElementById('loginScreen').classList.add('active'); document.getElementById('appScreen').classList.remove('active'); }
         function showApp() {
             document.getElementById('loginScreen').classList.remove('active'); document.getElementById('appScreen').classList.add('active');
-            document.getElementById('currentUserDisplay').textContent = (appState.currentUser.username || 'USUARIO').toUpperCase();
+            document.getElementById('currentUserDisplay').textContent = (appState.currentUser.username || 'USUARIO').toUpperCase() + (appState.currentUser.role === 'admin' ? ' [ADMIN]' : '');
             updateDashboard(); updateFilters(); updateDashboardDeptFilter();
         }
 
@@ -702,55 +682,38 @@
             });
         });
 
-        // ============================================================
-        // 🆕 ACTUALIZAR SELECTOR DE DEPARTAMENTO EN DASHBOARD
-        // ============================================================
         function updateDashboardDeptFilter() {
             const select = document.getElementById('dashboardDeptFilter');
             const current = appState.dashboardDeptFilter;
             select.innerHTML = '<option value="">◈ TODOS LOS DEPARTAMENTOS</option>' + 
                 appState.departments.map(d => `<option value="${d.id}" ${d.id === current ? 'selected' : ''}>${d.name}</option>`).join('');
         }
+        document.getElementById('dashboardDeptFilter').addEventListener('change', (e) => { appState.dashboardDeptFilter = e.target.value; updateDashboard(); });
 
-        document.getElementById('dashboardDeptFilter').addEventListener('change', (e) => {
-            appState.dashboardDeptFilter = e.target.value;
-            updateDashboard();
-        });
-
-        // ============================================================
-        // DASHBOARD (con filtro por departamento)
-        // ============================================================
+        // DASHBOARD - Muestra TODOS los reportes ordenados por fecha (histórico completo)
         function updateDashboard() {
             const statsGrid = document.getElementById('statsGrid');
             const deptFilter = appState.dashboardDeptFilter;
-            
-            // Filtrar reportes por departamento si hay filtro activo
-            const filteredReports = deptFilter 
-                ? appState.reports.filter(r => r.departmentId === deptFilter)
-                : appState.reports;
+            const filteredReports = deptFilter ? appState.reports.filter(r => r.departmentId === deptFilter) : appState.reports;
             
             const deptStats = appState.departments.map(dept => ({ 
-                name: dept.name, 
-                color: dept.color || '#00f0ff', 
+                name: dept.name, color: dept.color || '#00f0ff', 
                 count: filteredReports.filter(r => r.departmentId === dept.id).length, 
-                pending: filteredReports.filter(r => r.departmentId === dept.id && r.status === 'pendiente').length 
+                verified: filteredReports.filter(r => r.departmentId === dept.id && r.status === 'verificado').length 
             }));
             
+            const totalVerified = filteredReports.filter(r => r.status === 'verificado').length;
             const totalPending = filteredReports.filter(r => r.status === 'pendiente').length;
-            const totalResolved = filteredReports.filter(r => r.status === 'resuelto').length;
             
             statsGrid.innerHTML = `
                 <div class="stat-card"><h3>TOTAL REPORTES</h3><p class="stat-number">${filteredReports.length}</p><p>${deptFilter ? 'filtrados' : 'todos los registros'}</p></div>
-                <div class="stat-card"><h3>PENDIENTES</h3><p class="stat-number" style="color: var(--warning);">${totalPending}</p><p>por atender</p></div>
-                <div class="stat-card"><h3>RESUELTOS</h3><p class="stat-number" style="color: var(--success);">${totalResolved}</p><p>completados</p></div>
-                ${deptStats.map(stat => `<div class="stat-card"><h3>${stat.name.toUpperCase()}</h3><p class="stat-number" style="color: ${stat.color}; text-shadow: 0 0 15px ${stat.color};">${stat.count}</p><p>${stat.pending} pendientes</p></div>`).join('')}
+                <div class="stat-card"><h3>VERIFICADOS</h3><p class="stat-number" style="color: var(--success);">${totalVerified}</p><p>por admin</p></div>
+                <div class="stat-card"><h3>PENDIENTES</h3><p class="stat-number" style="color: var(--warning);">${totalPending}</p><p>de verificación</p></div>
+                ${deptStats.map(stat => `<div class="stat-card"><h3>${stat.name.toUpperCase()}</h3><p class="stat-number" style="color: ${stat.color}; text-shadow: 0 0 15px ${stat.color};">${stat.count}</p><p>${stat.verified} verificados</p></div>`).join('')}
             `;
             
-            // 📅 Ordenar por fecha (más reciente primero) y mostrar los 10 más recientes
-            const recent = [...filteredReports]
-                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-                .slice(0, 10);
-            
+            // 📅 Ordenar por fecha (más reciente primero) - mostrar los 15 más recientes
+            const recent = [...filteredReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 15);
             const recentList = document.getElementById('recentReportsList');
             if (recent.length === 0) {
                 recentList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">◈</div><h3>SIN REPORTES</h3><p>// NO HAY DATOS ' + (deptFilter ? 'EN ESTE DEPARTAMENTO' : 'REGISTRADOS') + '</p></div>';
@@ -759,11 +722,9 @@
             }
         }
 
-        // ============================================================
-        // REPORTES (con filtro por departamento y orden por fecha)
-        // ============================================================
+        // CREAR REPORTE
         document.getElementById('newReportBtn').addEventListener('click', () => {
-            appState.editingReportId = null; document.getElementById('reportModalTitle').textContent = 'NUEVO REPORTE'; document.getElementById('reportForm').reset(); document.getElementById('reportStatus').value = 'pendiente'; document.getElementById('dynamicFields').innerHTML = '';
+            appState.editingReportId = null; document.getElementById('reportModalTitle').textContent = 'NUEVO REPORTE OPERATIVO'; document.getElementById('reportForm').reset(); document.getElementById('dynamicFields').innerHTML = '';
             const deptSelect = document.getElementById('reportDepartment');
             deptSelect.innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
             document.getElementById('reportType').innerHTML = '<option value="">Selecciona un departamento primero</option>';
@@ -804,7 +765,6 @@
             const departmentId = document.getElementById('reportDepartment').value;
             const reportTypeId = document.getElementById('reportType').value;
             const priority = document.getElementById('reportPriority').value;
-            const status = document.getElementById('reportStatus').value;
             const notes = document.getElementById('reportNotes').value;
             const reportType = appState.reportTypes.find(t => t.id === reportTypeId);
             const fields = {};
@@ -815,10 +775,10 @@
                 });
             }
             try {
-                const data = { departmentId, reportTypeId, priority, status, notes, fields };
+                const data = { departmentId, reportTypeId, priority, notes, fields };
                 if (appState.editingReportId) data.id = appState.editingReportId;
                 await DB.saveReport(data);
-                alert(appState.editingReportId ? '✅ REPORTE ACTUALIZADO' : '✅ REPORTE CREADO');
+                alert(appState.editingReportId ? '✅ REPORTE ACTUALIZADO' : '✅ REPORTE OPERATIVO REGISTRADO');
                 closeModal('reportModal'); await loadAllData(); updateReportsList(); updateDashboard();
             } catch (error) { console.error('Error al guardar:', error); alert('⚠ Error al guardar el reporte'); }
         });
@@ -827,12 +787,12 @@
             document.getElementById('filterDepartment').innerHTML = '<option value="">◈ Todos los departamentos</option>' + appState.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
             document.getElementById('filterReportType').innerHTML = '<option value="">◈ Todos los tipos</option>' + appState.reportTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
         }
-
         ['filterDepartment', 'filterReportType', 'filterStatus'].forEach(id => document.getElementById(id).addEventListener('change', updateReportsList));
         document.getElementById('clearFiltersBtn').addEventListener('click', () => {
             document.getElementById('filterDepartment').value = ''; document.getElementById('filterReportType').value = ''; document.getElementById('filterStatus').value = ''; updateReportsList();
         });
 
+        // LISTA DE REPORTES - Siempre muestra todo, ordenado por fecha
         function updateReportsList() {
             const deptFilter = document.getElementById('filterDepartment').value;
             const typeFilter = document.getElementById('filterReportType').value;
@@ -843,7 +803,7 @@
             if (typeFilter) filtered = filtered.filter(r => r.reportTypeId === typeFilter);
             if (statusFilter) filtered = filtered.filter(r => r.status === statusFilter);
             
-            // 📅 Ordenar por fecha (más reciente primero)
+            // 📅 Ordenar por fecha (más reciente primero) - SIEMPRE
             filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             
             const list = document.getElementById('reportsList');
@@ -854,60 +814,103 @@
             }
         }
 
+        // TARJETA DE REPORTE - Muestra TODA la información siempre
         function createReportCard(report) {
             const department = appState.departments.find(d => d.id === report.departmentId);
             const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
             const date = new Date(report.createdAt).toLocaleString('es-ES');
+            const isAdmin = appState.currentUser && appState.currentUser.role === 'admin';
+            
             let fieldsHTML = '';
             if (report.fields && Object.keys(report.fields).length > 0) {
-                fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).slice(0, 3).map(([key, value]) => `<div class="report-field"><strong>${key}:</strong> ${value}</div>`).join('');
+                fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).map(([key, value]) => `<div class="report-field"><strong>${key}:</strong> ${value}</div>`).join('');
             }
+            
+            // Información de verificación (si fue verificado)
+            let verifiedInfoHTML = '';
+            if (report.status === 'verificado' && report.verifiedBy && report.verifiedAt) {
+                const verifiedDate = new Date(report.verifiedAt).toLocaleString('es-ES');
+                verifiedInfoHTML = `<div class="verified-info">✓ VERIFICADO POR: ${report.verifiedBy.toUpperCase()} | ${verifiedDate}</div>`;
+            }
+            
+            // Botón de verificar SOLO para admin y SOLO si está pendiente
+            const verifyButton = (isAdmin && report.status === 'pendiente') 
+                ? `<button class="btn btn-success btn-small" onclick="event.stopPropagation(); verifyReport('${report.id}')">✓ VERIFICAR</button>` 
+                : '';
+            
+            const statusBadge = report.status === 'verificado' 
+                ? `<span class="report-badge badge-verified">✓ VERIFICADO</span>`
+                : `<span class="report-badge badge-pending">⏳ PENDIENTE</span>`;
+            
             return `
-                <div class="report-card priority-${report.priority}" onclick="viewReport('${report.id}')">
+                <div class="report-card priority-${report.priority} ${report.status === 'verificado' ? 'verified' : ''}" onclick="viewReport('${report.id}')">
                     <div class="report-header">
                         <div class="report-title">${reportType ? (reportType.icon || '▤') + ' ' + reportType.name : 'SIN TIPO'}</div>
                         <div class="report-meta">
                             <span class="report-badge badge-department">${department ? department.name : 'N/A'}</span>
                             <span class="report-badge badge-priority">${report.priority}</span>
-                            <span class="report-badge badge-status ${report.status}">${report.status.replace('_', ' ')}</span>
+                            ${statusBadge}
                         </div>
                     </div>
-                    <div class="report-content">${fieldsHTML}${report.notes ? `<div class="report-field"><strong>NOTAS:</strong> ${report.notes.substring(0, 100)}${report.notes.length > 100 ? '...' : ''}</div>` : ''}</div>
+                    <div class="report-content">
+                        ${fieldsHTML}
+                        ${report.notes ? `<div class="report-field"><strong>NOTAS:</strong> ${report.notes}</div>` : ''}
+                    </div>
+                    ${verifiedInfoHTML}
                     <div class="report-footer">
-                        <span class="report-date">◷ ${date}</span>
+                        <span class="report-date">◷ CREADO: ${date} | POR: ${report.createdBy || 'N/A'}</span>
                         <div class="report-actions">
                             <button class="btn btn-ghost btn-small" onclick="event.stopPropagation(); editReport('${report.id}')">EDITAR</button>
-                            ${report.status !== 'resuelto' ? `<button class="btn btn-success btn-small" onclick="event.stopPropagation(); resolveReport('${report.id}')">✓ RESOLVER</button>` : ''}
+                            ${verifyButton}
                             <button class="btn btn-danger btn-small" onclick="event.stopPropagation(); deleteReport('${report.id}')">×</button>
                         </div>
                     </div>
                 </div>`;
         }
 
+        // VER REPORTE - Muestra TODA la información completa
         function viewReport(id) {
             const report = appState.reports.find(r => r.id === id); if (!report) return;
             const department = appState.departments.find(d => d.id === report.departmentId);
             const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
             const date = new Date(report.createdAt).toLocaleString('es-ES');
+            
             let fieldsHTML = '';
             if (report.fields && Object.keys(report.fields).length > 0) {
                 fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).map(([key, value]) => `<div class="view-field"><div class="view-field-label">${key}</div><div class="view-field-value">${value}</div></div>`).join('');
             }
+            
+            let verifiedHTML = '';
+            if (report.status === 'verificado' && report.verifiedBy && report.verifiedAt) {
+                const verifiedDate = new Date(report.verifiedAt).toLocaleString('es-ES');
+                verifiedHTML = `<div class="verified-info" style="margin-top:1rem;">✓ VERIFICADO POR: ${report.verifiedBy.toUpperCase()} | ${verifiedDate}</div>`;
+            }
+            
+            const statusBadge = report.status === 'verificado' 
+                ? `<span class="report-badge badge-verified">✓ VERIFICADO</span>`
+                : `<span class="report-badge badge-pending">⏳ PENDIENTE</span>`;
+            
             document.getElementById('viewReportContent').innerHTML = `
                 <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <span class="report-badge badge-department">${department ? department.name : 'N/A'}</span>
-                    <span class="report-badge badge-type">${reportType ? reportType.name : 'N/A'}</span>
+                    <span class="report-badge badge-type">${reportType ? (reportType.icon || '▤') + ' ' + reportType.name : 'N/A'}</span>
                     <span class="report-badge badge-priority">${report.priority}</span>
-                    <span class="report-badge badge-status ${report.status}">${report.status.replace('_', ' ')}</span>
-                </div>${fieldsHTML}
-                ${report.notes ? `<div class="view-notes"><strong>NOTAS:</strong><br>${report.notes}</div>` : ''}
-                <div style="margin-top: 1rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px;">◷ CREADO: ${date}<br>◉ POR: ${report.createdBy || 'N/A'}</div>`;
+                    ${statusBadge}
+                </div>
+                ${fieldsHTML}
+                ${report.notes ? `<div class="view-notes"><strong>NOTAS / OBSERVACIONES:</strong><br>${report.notes}</div>` : ''}
+                ${verifiedHTML}
+                <div style="margin-top: 1rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px; padding: 0.75rem; background: var(--bg-input); border-radius: 4px;">
+                    ◷ CREADO: ${date}<br>
+                    ◉ POR: ${report.createdBy || 'N/A'}<br>
+                    ⟳ ACTUALIZADO: ${new Date(report.updatedAt || report.createdAt).toLocaleString('es-ES')}
+                </div>`;
             openModal('viewReportModal');
         }
 
         function editReport(id) {
             const report = appState.reports.find(r => r.id === id); if (!report) return;
-            appState.editingReportId = id; document.getElementById('reportModalTitle').textContent = 'EDITAR REPORTE';
+            appState.editingReportId = id; document.getElementById('reportModalTitle').textContent = 'EDITAR REPORTE OPERATIVO';
             const deptSelect = document.getElementById('reportDepartment');
             deptSelect.innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}" ${d.id === report.departmentId ? 'selected' : ''}>${d.name}</option>`).join('');
             const types = appState.reportTypes.filter(t => t.departmentId === report.departmentId);
@@ -923,14 +926,30 @@
                 });
             }
             document.getElementById('reportPriority').value = report.priority;
-            document.getElementById('reportStatus').value = report.status;
             document.getElementById('reportNotes').value = report.notes || '';
             openModal('reportModal');
         }
 
-        async function resolveReport(id) { if (!confirm('¿Marcar como resuelto?')) return; try { await DB.saveReport({ id, status: 'resuelto' }); await loadAllData(); updateReportsList(); updateDashboard(); } catch (error) { alert('⚠ Error al actualizar'); } }
-        
-        // 🔐 ELIMINAR REPORTE CON CLAVE MAESTRA
+        // ✓ VERIFICAR REPORTE - SOLO ADMIN
+        async function verifyReport(id) {
+            if (appState.currentUser.role !== 'admin') {
+                alert('⚠ SOLO ADMINISTRADORES PUEDEN VERIFICAR REPORTES');
+                return;
+            }
+            if (!confirm('¿Verificar este reporte operativo?\n\nEsta acción indica que el reporte ha sido revisado y aprobado.')) return;
+            try { 
+                await DB.verifyReport(id, appState.currentUser.username); 
+                await loadAllData(); 
+                updateReportsList(); 
+                updateDashboard(); 
+                alert('✅ REPORTE VERIFICADO EXITOSAMENTE');
+            } catch (error) { 
+                console.error(error); 
+                alert('⚠ Error al verificar'); 
+            } 
+        }
+
+        // ELIMINAR REPORTE - Requiere clave maestra
         async function deleteReport(id) { 
             const authorized = await requestMasterKey('deleteReport');
             if (!authorized) return;
@@ -950,18 +969,14 @@
         document.getElementById('departmentForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const data = { name: document.getElementById('departmentName').value, description: document.getElementById('departmentDescription').value, color: document.getElementById('departmentColor').value };
             if (appState.editingDepartmentId) data.id = appState.editingDepartmentId;
-            try { await DB.saveDepartment(data); alert('✅ DEPARTAMENTO GUARDADO'); closeModal('departmentModal'); await loadAllData(); updateConfig(); updateFilters(); updateDashboardDeptFilter(); } catch (error) { console.error(error); alert('⚠ Error al guardar. Revisa las reglas de Firestore.'); }
+            try { await DB.saveDepartment(data); alert('✅ DEPARTAMENTO GUARDADO'); closeModal('departmentModal'); await loadAllData(); updateConfig(); updateFilters(); updateDashboardDeptFilter(); } catch (error) { console.error(error); alert('⚠ Error al guardar'); }
         });
         function editDepartment(id) { const dept = appState.departments.find(d => d.id === id); if (!dept) return; appState.editingDepartmentId = id; document.getElementById('departmentModalTitle').textContent = 'EDITAR DEPARTAMENTO'; document.getElementById('departmentName').value = dept.name; document.getElementById('departmentDescription').value = dept.description || ''; document.getElementById('departmentColor').value = dept.color || '#00f0ff'; openModal('departmentModal'); }
-        
-        // 🔐 ELIMINAR DEPARTAMENTO CON CLAVE MAESTRA
         async function deleteDepartment(id) { 
             if (appState.reports.some(r => r.departmentId === id)) { alert('⚠ No se puede eliminar: hay reportes asociados'); return; } 
-            const authorized = await requestMasterKey('deleteDepartment');
-            if (!authorized) return;
+            const authorized = await requestMasterKey('deleteDepartment'); if (!authorized) return;
             try { await DB.deleteDepartment(id); await loadAllData(); updateConfig(); updateFilters(); updateDashboardDeptFilter(); } catch (error) { alert('⚠ Error al eliminar'); } 
         }
-        
         function updateDepartmentsList() {
             const list = document.getElementById('departmentsList');
             if (appState.departments.length === 0) { list.innerHTML = '<div class="empty-state"><h3>SIN DEPARTAMENTOS</h3><p>// AGREGA EL PRIMERO</p></div>'; return; }
@@ -995,64 +1010,37 @@
             document.getElementById('reportTypeDepartment').innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}" ${d.id === rt.departmentId ? 'selected' : ''}>${d.name}</option>`).join('');
             updateFieldsList(); openModal('reportTypeModal');
         }
-        
-        // 🔐 ELIMINAR TIPO DE REPORTE CON CLAVE MAESTRA
         async function deleteReportType(id) { 
             if (appState.reports.some(r => r.reportTypeId === id)) { alert('⚠ No se puede eliminar: hay reportes de este tipo'); return; } 
-            const authorized = await requestMasterKey('deleteReportType');
-            if (!authorized) return;
+            const authorized = await requestMasterKey('deleteReportType'); if (!authorized) return;
             try { await DB.deleteReportType(id); await loadAllData(); updateConfig(); updateFilters(); } catch (error) { alert('⚠ Error al eliminar'); } 
         }
-        
         function updateReportTypesList() {
             const list = document.getElementById('reportTypesList');
             if (appState.reportTypes.length === 0) { list.innerHTML = '<div class="empty-state"><h3>SIN TIPOS</h3><p>// AGREGA EL PRIMERO</p></div>'; return; }
             list.innerHTML = appState.reportTypes.map(rt => { const dept = appState.departments.find(d => d.id === rt.departmentId); const count = appState.reports.filter(r => r.reportTypeId === rt.id).length; const fieldsCount = rt.fields ? rt.fields.length : 0; return `<div class="config-card"><div class="config-card-header"><div class="config-card-title">${rt.icon || '▤'} ${rt.name}</div><div class="config-card-actions"><button class="btn btn-ghost btn-small" onclick="editReportType('${rt.id}')">EDITAR</button><button class="btn btn-danger btn-small" onclick="deleteReportType('${rt.id}')">×</button></div></div><div class="config-card-content">${rt.description || 'Sin descripción'}<br><strong style="color:var(--cyan);">DEPT:</strong> ${dept ? dept.name : 'N/A'} | <strong style="color:var(--magenta);">CAMPOS:</strong> ${fieldsCount}</div><div class="config-card-meta">◈ ${count} REPORTES</div></div>`; }).join('');
         }
 
-        document.getElementById('addUserBtn').addEventListener('click', () => { 
-            document.getElementById('userForm').reset(); 
-            document.getElementById('userError').style.display = 'none';
-            openModal('userModal'); 
-        });
-
+        document.getElementById('addUserBtn').addEventListener('click', () => { document.getElementById('userForm').reset(); document.getElementById('userError').style.display = 'none'; openModal('userModal'); });
         document.getElementById('userForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const errorDiv = document.getElementById('userError');
-            errorDiv.style.display = 'none';
+            const errorDiv = document.getElementById('userError'); errorDiv.style.display = 'none';
             const username = document.getElementById('userUsername').value.trim().toLowerCase();
             const password = document.getElementById('userPassword').value;
             const passwordConfirm = document.getElementById('userPasswordConfirm').value;
             const role = document.getElementById('userRole').value;
-            if (!/^[a-z0-9._-]{3,20}$/.test(username)) { errorDiv.textContent = '⚠ USUARIO INVÁLIDO (SOLO LETRAS, NÚMEROS, PUNTO, GUION)'; errorDiv.style.display = 'block'; return; }
+            if (!/^[a-z0-9._-]{3,20}$/.test(username)) { errorDiv.textContent = '⚠ USUARIO INVÁLIDO'; errorDiv.style.display = 'block'; return; }
             if (password !== passwordConfirm) { errorDiv.textContent = '⚠ LAS CONTRASEÑAS NO COINCIDEN'; errorDiv.style.display = 'block'; return; }
             if (password.length < 6) { errorDiv.textContent = '⚠ CONTRASEÑA MUY CORTA (MÍN 6)'; errorDiv.style.display = 'block'; return; }
             if (appState.users.some(u => u.username === username)) { errorDiv.textContent = '⚠ ESE USUARIO YA EXISTE'; errorDiv.style.display = 'block'; return; }
-            try {
-                await DB.saveUser(username, password, role);
-                alert('✅ USUARIO CREADO: ' + username);
-                closeModal('userModal');
-                await loadAllData();
-                updateUsersList();
-            } catch (error) {
-                console.error(error);
-                let msg = '⚠ ERROR AL CREAR USUARIO';
-                if (error.code === 'auth/email-already-in-use') msg = '⚠ EL USUARIO YA EXISTE';
-                else if (error.code === 'auth/weak-password') msg = '⚠ CONTRASEÑA MUY DÉBIL';
-                else if (error.code === 'auth/operation-not-allowed') msg = '⚠ AUTH NO HABILITADO';
-                errorDiv.textContent = msg;
-                errorDiv.style.display = 'block';
-            }
+            try { await DB.saveUser(username, password, role); alert('✅ USUARIO CREADO: ' + username); closeModal('userModal'); await loadAllData(); updateUsersList(); } 
+            catch (error) { console.error(error); let msg = '⚠ ERROR AL CREAR USUARIO'; if (error.code === 'auth/email-already-in-use') msg = '⚠ EL USUARIO YA EXISTE'; else if (error.code === 'auth/weak-password') msg = '⚠ CONTRASEÑA MUY DÉBIL'; errorDiv.textContent = msg; errorDiv.style.display = 'block'; }
         });
-
-        // 🔐 ELIMINAR USUARIO CON CLAVE MAESTRA
         async function deleteUser(uid) { 
             if (uid === appState.currentUser.uid) { alert('⚠ No puedes eliminar tu propio usuario'); return; } 
-            const authorized = await requestMasterKey('deleteUser');
-            if (!authorized) return;
+            const authorized = await requestMasterKey('deleteUser'); if (!authorized) return;
             try { await DB.deleteUser(uid); await loadAllData(); updateUsersList(); } catch (error) { alert('⚠ Error al eliminar'); } 
         }
-        
         function updateUsersList() {
             document.getElementById('usersList').innerHTML = appState.users.map(user => `
                 <div class="config-card">
@@ -1063,9 +1051,7 @@
                             ${user.uid !== appState.currentUser.uid ? `<button class="btn btn-danger btn-small" onclick="deleteUser('${user.uid}')">×</button>` : ''}
                         </div>
                     </div>
-                    <div class="config-card-content" style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;">
-                        // CREADO: ${new Date(user.createdAt).toLocaleDateString('es-ES')}
-                    </div>
+                    <div class="config-card-content" style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;">// CREADO: ${new Date(user.createdAt).toLocaleDateString('es-ES')}</div>
                 </div>
             `).join('');
         }
@@ -1081,16 +1067,14 @@
                 if (user) {
                     try {
                         const userDoc = await db.collection('users').doc(user.uid).get();
-                        appState.currentUser = userDoc.exists 
-                            ? { uid: user.uid, ...userDoc.data() } 
-                            : { uid: user.uid, username: toUsername(user.email), email: user.email, role: 'user' };
+                        appState.currentUser = userDoc.exists ? { uid: user.uid, ...userDoc.data() } : { uid: user.uid, username: toUsername(user.email), email: user.email, role: 'user' };
                         await loadAllData(); showApp();
                     } catch (error) { console.error('Error al cargar sesión:', error); showLogin(); }
                 } else { clearAppState(); showLogin(); }
             });
         });
 
-        window.viewReport = viewReport; window.editReport = editReport; window.resolveReport = resolveReport; window.deleteReport = deleteReport;
+        window.viewReport = viewReport; window.editReport = editReport; window.verifyReport = verifyReport; window.deleteReport = deleteReport;
         window.editDepartment = editDepartment; window.deleteDepartment = deleteDepartment; window.editReportType = editReportType; window.deleteReportType = deleteReportType;
         window.removeField = removeField; window.deleteUser = deleteUser;
     </script>
