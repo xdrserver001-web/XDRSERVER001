@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS // Sistema de Reportes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyan: #00f0ff; --cyan-dim: #00a8b3; --magenta: #ff00ea; --purple: #b537f2;
+            --bg-dark: #0a0e1a; --bg-panel: #111827; --bg-panel-light: #1a2332; --bg-input: #0d1420;
+            --text: #e0e6ed; --text-dim: #8b95a7; --text-muted: #5a6478;
+            --success: #00ff88; --warning: #ffb800; --danger: #ff3860;
+            --border: #1f2937; --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.4); --glow-magenta: 0 0 20px rgba(255, 0, 234, 0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Rajdhani', sans-serif; background: var(--bg-dark); color: var(--text); min-height: 100vh; position: relative; letter-spacing: 0.3px; }
+        .bg-grid { position: fixed; inset: 0; background-image: linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px); background-size: 50px 50px; pointer-events: none; z-index: 0; }
+        .bg-scanlines { position: fixed; inset: 0; background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0, 240, 255, 0.015) 3px, transparent 4px); pointer-events: none; z-index: 1; }
+        .screen { display: none; position: relative; z-index: 2; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        #loginScreen { display: none; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+        #loginScreen.active { display: flex; }
+        .login-container { background: var(--bg-panel); padding: 3rem 2.5rem; width: 100%; max-width: 440px; position: relative; border: 1px solid var(--border); clip-path: polygon(0 20px, 20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px)); animation: slideUp 0.5s ease; }
+        .login-container::before { content: ''; position: absolute; inset: -1px; background: linear-gradient(135deg, var(--cyan), var(--magenta)); clip-path: polygon(0 20px, 20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px)); z-index: -1; opacity: 0.6; }
+        .corner { position: absolute; width: 20px; height: 20px; border: 2px solid var(--cyan); z-index: 10; }
+        .corner-tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .corner-tr { top: -1px; right: -1px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: -1px; left: -1px; border-right: none; border-top: none; }
+        .corner-br { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        .login-header { text-align: center; margin-bottom: 2.5rem; }
+        .logo-glitch { font-family: 'Orbitron', sans-serif; font-size: 3rem; font-weight: 900; color: var(--cyan); letter-spacing: 8px; text-shadow: 0 0 10px var(--cyan), 0 0 20px rgba(0, 240, 255, 0.5); margin-bottom: 0.5rem; }
+        .subtitle { font-family: 'Share Tech Mono', monospace; color: var(--text-dim); font-size: 0.85rem; letter-spacing: 3px; margin-bottom: 1rem; }
+        .status-line { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--success); padding: 0.25rem 0.75rem; border: 1px solid var(--success); border-radius: 2px; }
+        .status-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
+        .login-form { display: flex; flex-direction: column; gap: 1.25rem; }
+        .login-footer { margin-top: 2rem; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--text-muted); letter-spacing: 1px; }
+        .footer-line { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin-bottom: 1rem; }
+        
+        .form-group { margin-bottom: 1.25rem; display: flex; flex-direction: column; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+        .cyber-label { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 2px; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .label-prefix { color: var(--magenta); font-weight: bold; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.75rem 1rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 500; transition: all 0.3s; border-radius: 2px; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.15), var(--glow-cyan); background: var(--bg-panel-light); }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300f0ff' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px; padding-right: 2.5rem; }
+        .form-group input[type="color"] { height: 45px; padding: 4px; cursor: pointer; }
+        .cyber-checkbox { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; color: var(--text); letter-spacing: 1px; }
+        .cyber-checkbox input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--cyan); }
+        .error-message { background: rgba(255, 56, 96, 0.1); color: var(--danger); padding: 0.75rem; border-left: 3px solid var(--danger); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; letter-spacing: 1px; }
+
+        .btn { padding: 0.75rem 1.5rem; border: none; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; cursor: pointer; transition: all 0.3s; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn-cyber { background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dim) 100%); color: var(--bg-dark); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); box-shadow: var(--glow-cyan); }
+        .btn-cyber:hover { background: linear-gradient(135deg, var(--magenta) 0%, var(--purple) 100%); color: white; box-shadow: var(--glow-magenta); transform: translateY(-2px); }
+        .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.05); }
+        .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: white; box-shadow: 0 0 15px rgba(255, 56, 96, 0.4); }
+        .btn-success { background: transparent; color: var(--success); border: 1px solid var(--success); }
+        .btn-success:hover { background: var(--success); color: var(--bg-dark); box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); }
+        .btn-block { width: 100%; }
+        .btn-small { padding: 0.5rem 1rem; font-size: 0.75rem; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .navbar { background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
+        .nav-brand { display: flex; align-items: center; gap: 1rem; }
+        .logo-small { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 900; color: var(--cyan); letter-spacing: 4px; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+        .nav-tag { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--text-muted); letter-spacing: 2px; padding-left: 1rem; border-left: 1px solid var(--border); }
+        .nav-menu { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .nav-btn { padding: 0.6rem 1.2rem; background: transparent; border: 1px solid transparent; color: var(--text-dim); font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 1.5px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-btn:hover { color: var(--cyan); border-color: var(--border); background: rgba(0, 240, 255, 0.05); }
+        .nav-btn.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0, 240, 255, 0.1); box-shadow: inset 0 0 15px rgba(0, 240, 255, 0.1); }
+        .nav-btn.logout { color: var(--danger); border-color: var(--danger); }
+        .nav-btn.logout:hover { background: var(--danger); color: white; box-shadow: 0 0 15px rgba(255, 56, 96, 0.4); }
+
+        .main-content { padding: 2rem; max-width: 1400px; margin: 0 auto; position: relative; z-index: 2; }
+        .section { display: none; animation: fadeIn 0.3s ease; }
+        .section.active { display: block; }
+        .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .section-title { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 700; color: var(--text); letter-spacing: 3px; }
+        .title-accent { color: var(--magenta); margin-right: 0.5rem; }
+        .section-subtitle { font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: var(--text-muted); letter-spacing: 2px; margin-top: 0.25rem; }
+        .user-info { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--bg-panel); border: 1px solid var(--cyan); color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; letter-spacing: 1px; box-shadow: var(--glow-cyan); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--bg-panel); padding: 1.5rem; border: 1px solid var(--border); position: relative; transition: all 0.3s; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px)); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+        .stat-card::after { content: ''; position: absolute; bottom: 0; right: 0; width: 40px; height: 2px; background: var(--magenta); box-shadow: 0 0 10px var(--magenta); }
+        .stat-card:hover { transform: translateY(-3px); border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+        .stat-card h3 { font-family: 'Share Tech Mono', monospace; color: var(--text-dim); font-size: 0.75rem; letter-spacing: 2px; margin-bottom: 0.75rem; text-transform: uppercase; }
+        .stat-number { font-family: 'Orbitron', sans-serif; font-size: 2.5rem; font-weight: 700; color: var(--cyan); margin: 0.5rem 0; text-shadow: 0 0 15px rgba(0, 240, 255, 0.5); }
+        .stat-card p:last-child { color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px; }
+
+        .panel { background: var(--bg-panel); border: 1px solid var(--border); margin-bottom: 1.5rem; }
+        .panel-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-panel-light); }
+        .panel-header h3 { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--text); letter-spacing: 2px; }
+        .panel-indicator { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
+        .filters-panel { padding: 1.25rem; }
+        .filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+        .filters select { padding: 0.6rem 1rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; min-width: 200px; border-radius: 2px; transition: all 0.3s; }
+        .filters select:hover { border-color: var(--cyan); }
+
+        .reports-list { display: grid; gap: 1rem; padding: 1.5rem; }
+        .report-card { background: var(--bg-panel-light); padding: 1.5rem; border: 1px solid var(--border); border-left: 3px solid var(--cyan); cursor: pointer; transition: all 0.3s; position: relative; }
+        .report-card::before { content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 15px 15px 0; border-color: transparent var(--bg-dark) transparent transparent; }
+        .report-card:hover { border-color: var(--cyan); background: var(--bg-panel); transform: translateX(3px); box-shadow: var(--glow-cyan); }
+        .report-card.priority-urgente { border-left-color: var(--danger); }
+        .report-card.priority-urgente:hover { box-shadow: 0 0 20px rgba(255, 56, 96, 0.3); }
+        .report-card.priority-alta { border-left-color: var(--warning); }
+        .report-card.priority-media { border-left-color: var(--success); }
+        .report-card.priority-baja { border-left-color: var(--cyan); }
+        .report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+        .report-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; font-weight: 600; color: var(--text); letter-spacing: 1px; }
+        .report-meta { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+        .report-badge { padding: 0.2rem 0.7rem; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; border: 1px solid; }
+        .badge-department { background: rgba(0, 240, 255, 0.1); color: var(--cyan); border-color: var(--cyan); }
+        .badge-type { background: rgba(255, 0, 234, 0.1); color: var(--magenta); border-color: var(--magenta); }
+        .badge-priority { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
+        .badge-status { background: rgba(0, 255, 136, 0.1); color: var(--success); border-color: var(--success); }
+        .badge-status.pendiente { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
+        .badge-status.en_proceso { background: rgba(0, 240, 255, 0.1); color: var(--cyan); border-color: var(--cyan); }
+        .report-content { color: var(--text-dim); margin-bottom: 1rem; font-size: 0.95rem; }
+        .report-field { margin-bottom: 0.3rem; padding: 0.2rem 0; font-family: 'Rajdhani', sans-serif; }
+        .report-field strong { color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; margin-right: 0.5rem; }
+        .report-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 0.75rem; }
+        .report-date { color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px; }
+        .report-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+        .config-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: var(--bg-panel); padding: 0.5rem; border: 1px solid var(--border); flex-wrap: wrap; }
+        .tab-btn { padding: 0.75rem 1.5rem; background: transparent; border: 1px solid transparent; color: var(--text-dim); font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 1.5px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem; }
+        .tab-btn:hover { color: var(--cyan); background: rgba(0, 240, 255, 0.05); }
+        .tab-btn.active { color: var(--cyan); background: rgba(0, 240, 255, 0.1); border-color: var(--cyan); box-shadow: inset 0 0 15px rgba(0, 240, 255, 0.1); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .config-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; background: var(--bg-panel); padding: 1rem 1.5rem; border: 1px solid var(--border); border-left: 3px solid var(--magenta); }
+        .config-header h3 { font-family: 'Orbitron', sans-serif; color: var(--text); font-size: 1rem; letter-spacing: 2px; }
+        .config-list { display: grid; gap: 1rem; }
+        .config-card { background: var(--bg-panel); padding: 1.5rem; border: 1px solid var(--border); transition: all 0.3s; position: relative; }
+        .config-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: linear-gradient(180deg, var(--cyan), var(--magenta)); }
+        .config-card:hover { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+        .config-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
+        .config-card-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; font-weight: 600; color: var(--text); letter-spacing: 1px; display: flex; align-items: center; gap: 0.75rem; }
+        .color-dot { width: 18px; height: 18px; border-radius: 2px; display: inline-block; box-shadow: 0 0 10px currentColor; }
+        .config-card-actions { display: flex; gap: 0.4rem; align-items: center; }
+        .config-card-content { color: var(--text-dim); margin-bottom: 0.5rem; font-size: 0.95rem; }
+        .config-card-meta { font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: var(--cyan); letter-spacing: 1px; margin-top: 0.5rem; }
+
+        .modal { display: none; position: fixed; z-index: 1000; inset: 0; background: rgba(10, 14, 26, 0.85); backdrop-filter: blur(5px); padding: 1rem; overflow: auto; }
+        .modal.active { display: flex; align-items: flex-start; justify-content: center; animation: fadeIn 0.2s ease; }
+        .modal-content { background: var(--bg-panel); border: 1px solid var(--cyan); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; margin: auto; position: relative; clip-path: polygon(0 15px, 15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px)); animation: slideUp 0.3s ease; }
+        .modal-content.modal-large { max-width: 800px; }
+        .modal-content::before { content: ''; position: absolute; inset: -1px; background: linear-gradient(135deg, var(--cyan), var(--magenta)); clip-path: polygon(0 15px, 15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px)); z-index: -1; opacity: 0.5; }
+        .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-panel-light); }
+        .modal-header h3 { font-family: 'Orbitron', sans-serif; color: var(--cyan); font-size: 1rem; letter-spacing: 2px; }
+        .close-btn { background: none; border: 1px solid var(--border); color: var(--text-dim); width: 32px; height: 32px; font-size: 1.5rem; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; line-height: 1; }
+        .close-btn:hover { color: var(--danger); border-color: var(--danger); background: rgba(255, 56, 96, 0.1); }
+        .modal-body { padding: 1.5rem; }
+        .modal-footer { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+        .fields-config { background: var(--bg-input); padding: 1.5rem; border: 1px solid var(--border); margin-bottom: 1.5rem; }
+        .fields-config h4 { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: var(--magenta); letter-spacing: 2px; margin-bottom: 1rem; }
+        .fields-list { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+        .field-item { background: var(--bg-panel); padding: 0.9rem 1rem; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-left: 3px solid var(--cyan); }
+        .field-info { flex: 1; }
+        .field-name { font-family: 'Rajdhani', sans-serif; font-weight: 600; color: var(--text); font-size: 1rem; }
+        .field-type { color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; }
+        .view-field { padding: 0.9rem 1rem; background: var(--bg-input); border: 1px solid var(--border); border-left: 3px solid var(--cyan); margin-bottom: 0.5rem; }
+        .view-field-label { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 1px; margin-bottom: 0.25rem; text-transform: uppercase; }
+        .view-field-value { color: var(--text); font-size: 1rem; word-break: break-word; }
+        .view-notes { background: rgba(255, 184, 0, 0.05); padding: 1rem; border: 1px solid var(--warning); border-left: 3px solid var(--warning); margin-top: 1rem; }
+        .view-notes strong { color: var(--warning); font-family: 'Share Tech Mono', monospace; letter-spacing: 1px; }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-dim); }
+        .empty-state-icon { font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.4; color: var(--cyan); }
+        .empty-state h3 { font-family: 'Orbitron', sans-serif; margin-bottom: 0.5rem; color: var(--text); letter-spacing: 2px; }
+        .empty-state p { font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; letter-spacing: 1px; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+        ::selection { background: var(--cyan); color: var(--bg-dark); }
+        @media (max-width: 768px) {
+            .navbar { flex-direction: column; padding: 1rem; }
+            .nav-menu { width: 100%; justify-content: center; }
+            .nav-tag { display: none; }
+            .main-content { padding: 1rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .filters { flex-direction: column; }
+            .filters select { width: 100%; }
+            .login-container { padding: 2rem 1.5rem; }
+            .logo-glitch { font-size: 2.2rem; letter-spacing: 5px; }
+            .section-header { flex-direction: column; align-items: flex-start; }
+            .section-title { font-size: 1.3rem; }
+            .modal-content { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-scanlines"></div>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="screen active">
+        <div class="login-container">
+            <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+            <div class="login-header">
+                <div class="logo-glitch">NEXUS</div>
+                <div class="subtitle">// SISTEMA DE REPORTES v2.0</div>
+                <div class="status-line"><span class="status-dot"></span><span>SYSTEM ONLINE</span></div>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label class="cyber-label"><span class="label-prefix">&gt;</span> USUARIO</label>
+                    <input type="text" id="loginUser" required autocomplete="username" placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label class="cyber-label"><span class="label-prefix">&gt;</span> CONTRASEÑA</label>
+                    <input type="password" id="loginPass" required autocomplete="current-password" placeholder="••••••••">
+                </div>
+                <div id="loginError" class="error-message" style="display:none;"></div>
+                <button type="submit" class="btn btn-cyber btn-block" id="loginBtn">
+                    <span class="btn-text">[ ACCEDER AL SISTEMA ]</span>
+                    <span class="btn-loader" style="display:none;">PROCESANDO...</span>
+                </button>
+            </form>
+            <div class="login-footer">
+                <div class="footer-line"></div>
+                <span>🔒 ENCRYPTED CONNECTION // FIRESTORE SECURE</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="appScreen" class="screen">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="logo-small">NEXUS</div>
+                <div class="nav-tag">// CONTROL PANEL</div>
+            </div>
+            <div class="nav-menu">
+                <button class="nav-btn active" data-section="dashboard"><span class="nav-icon">◈</span> DASHBOARD</button>
+                <button class="nav-btn" data-section="reports"><span class="nav-icon">▣</span> REPORTES</button>
+                <button class="nav-btn" data-section="config"><span class="nav-icon">⚙</span> CONFIG</button>
+                <button class="nav-btn logout" id="logoutBtn"><span class="nav-icon">⏻</span> LOGOUT</button>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <section id="dashboard" class="section active">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title"><span class="title-accent">//</span> PANEL DE CONTROL</h2>
+                        <div class="section-subtitle">MONITOREO EN TIEMPO REAL</div>
+                    </div>
+                    <div class="user-info"><span class="user-icon">◉</span> <span id="currentUserDisplay"></span></div>
+                </div>
+                <div class="stats-grid" id="statsGrid"></div>
+                <div class="panel">
+                    <div class="panel-header"><h3><span class="title-accent">▸</span> REPORTES RECIENTES</h3><div class="panel-indicator"></div></div>
+                    <div id="recentReportsList" class="reports-list"></div>
+                </div>
+            </section>
+
+            <section id="reports" class="section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title"><span class="title-accent">//</span> GESTIÓN DE REPORTES</h2>
+                        <div class="section-subtitle">REGISTRO Y SEGUIMIENTO</div>
+                    </div>
+                    <button class="btn btn-cyber" id="newReportBtn"><span class="btn-icon">+</span> NUEVO REPORTE</button>
+                </div>
+                <div class="panel filters-panel">
+                    <div class="filters">
+                        <select id="filterDepartment"><option value="">◈ Todos los departamentos</option></select>
+                        <select id="filterReportType"><option value="">◈ Todos los tipos</option></select>
+                        <select id="filterStatus">
+                            <option value="">◈ Todos los estados</option>
+                            <option value="pendiente">⏳ Pendiente</option>
+                            <option value="en_proceso">⟳ En Proceso</option>
+                            <option value="resuelto">✓ Resuelto</option>
+                        </select>
+                        <button class="btn btn-ghost" id="clearFiltersBtn">LIMPIAR</button>
+                    </div>
+                </div>
+                <div id="reportsList" class="reports-list"></div>
+            </section>
+
+            <section id="config" class="section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title"><span class="title-accent">//</span> CONFIGURACIÓN</h2>
+                        <div class="section-subtitle">ADMINISTRACIÓN DEL SISTEMA</div>
+                    </div>
+                </div>
+                <div class="config-tabs">
+                    <button class="tab-btn active" data-tab="departments"><span class="tab-icon">▣</span> DEPARTAMENTOS</button>
+                    <button class="tab-btn" data-tab="reportTypes"><span class="tab-icon">▤</span> TIPOS DE REPORTE</button>
+                    <button class="tab-btn" data-tab="users"><span class="tab-icon">◉</span> USUARIOS</button>
+                </div>
+                <div id="departmentsTab" class="tab-content active">
+                    <div class="config-header"><h3>DEPARTAMENTOS</h3><button class="btn btn-cyber btn-small" id="addDepartmentBtn">+ AGREGAR</button></div>
+                    <div id="departmentsList" class="config-list"></div>
+                </div>
+                <div id="reportTypesTab" class="tab-content">
+                    <div class="config-header"><h3>TIPOS DE REPORTES</h3><button class="btn btn-cyber btn-small" id="addReportTypeBtn">+ AGREGAR</button></div>
+                    <div id="reportTypesList" class="config-list"></div>
+                </div>
+                <div id="usersTab" class="tab-content">
+                    <div class="config-header"><h3>USUARIOS</h3><button class="btn btn-cyber btn-small" id="addUserBtn">+ AGREGAR</button></div>
+                    <div id="usersList" class="config-list"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODALES -->
+    <div id="reportModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header"><h3 id="reportModalTitle">NUEVO REPORTE</h3><button class="close-btn" data-close="reportModal">×</button></div>
+            <form id="reportForm" class="modal-body">
+                <div class="form-row">
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>DEPARTAMENTO</label><select id="reportDepartment" required></select></div>
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>TIPO DE REPORTE</label><select id="reportType" required></select></div>
+                </div>
+                <div id="dynamicFields"></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>PRIORIDAD</label>
+                        <select id="reportPriority" required><option value="baja">BAJA</option><option value="media" selected>MEDIA</option><option value="alta">ALTA</option><option value="urgente">URGENTE</option></select>
+                    </div>
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>ESTADO</label>
+                        <select id="reportStatus"><option value="pendiente">PENDIENTE</option><option value="en_proceso">EN PROCESO</option><option value="resuelto">RESUELTO</option></select>
+                    </div>
+                </div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOTAS</label><textarea id="reportNotes" placeholder="Información adicional..."></textarea></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="reportModal">CANCELAR</button>
+                    <button type="submit" class="btn btn-cyber">[ GUARDAR ]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="departmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="departmentModalTitle">NUEVO DEPARTAMENTO</h3><button class="close-btn" data-close="departmentModal">×</button></div>
+            <form id="departmentForm" class="modal-body">
+                <input type="hidden" id="departmentId">
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOMBRE</label><input type="text" id="departmentName" required></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>DESCRIPCIÓN</label><textarea id="departmentDescription"></textarea></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>COLOR</label><input type="color" id="departmentColor" value="#00f0ff"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="departmentModal">CANCELAR</button>
+                    <button type="submit" class="btn btn-cyber">[ GUARDAR ]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="reportTypeModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header"><h3 id="reportTypeModalTitle">NUEVO TIPO DE REPORTE</h3><button class="close-btn" data-close="reportTypeModal">×</button></div>
+            <form id="reportTypeForm" class="modal-body">
+                <input type="hidden" id="reportTypeId">
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOMBRE DEL REPORTE</label><input type="text" id="reportTypeName" required placeholder="Ej: Reporte de Tintas"></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>DEPARTAMENTO</label><select id="reportTypeDepartment" required></select></div>
+                    <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>ICONO</label><input type="text" id="reportTypeIcon" placeholder="🖨️" maxlength="2"></div>
+                </div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>DESCRIPCIÓN</label><textarea id="reportTypeDescription"></textarea></div>
+                <div class="fields-config">
+                    <h4><span class="title-accent">▸</span> CAMPOS DEL REPORTE</h4>
+                    <div id="fieldsList" class="fields-list"></div>
+                    <button type="button" class="btn btn-ghost btn-small" id="addFieldBtn">+ AGREGAR CAMPO</button>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="reportTypeModal">CANCELAR</button>
+                    <button type="submit" class="btn btn-cyber">[ GUARDAR ]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="fieldModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>CONFIGURAR CAMPO</h3><button class="close-btn" data-close="fieldModal">×</button></div>
+            <form id="fieldForm" class="modal-body">
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>NOMBRE DEL CAMPO</label><input type="text" id="fieldName" required placeholder="Ej: Ubicación"></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>TIPO</label>
+                    <select id="fieldType" required><option value="text">TEXTO</option><option value="number">NÚMERO</option><option value="select">LISTA DESPLEGABLE</option><option value="textarea">ÁREA DE TEXTO</option><option value="date">FECHA</option><option value="checkbox">CHECKBOX</option></select>
+                </div>
+                <div class="form-group" id="fieldOptionsGroup" style="display: none;"><label class="cyber-label"><span class="label-prefix">&gt;</span>OPCIONES (una por línea)</label><textarea id="fieldOptions" placeholder="Opción 1&#10;Opción 2"></textarea></div>
+                <div class="form-group"><label class="cyber-checkbox"><input type="checkbox" id="fieldRequired"><span class="checkbox-label">CAMPO OBLIGATORIO</span></label></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="fieldModal">CANCELAR</button>
+                    <button type="submit" class="btn btn-cyber">[ AGREGAR ]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>NUEVO USUARIO</h3><button class="close-btn" data-close="userModal">×</button></div>
+            <form id="userForm" class="modal-body">
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>EMAIL</label><input type="email" id="userName" required placeholder="usuario@dominio.com"></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>CONTRASEÑA</label><input type="password" id="userPassword" required minlength="6"></div>
+                <div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>ROL</label>
+                    <select id="userRole" required><option value="admin">ADMINISTRADOR</option><option value="user">USUARIO</option></select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="userModal">CANCELAR</button>
+                    <button type="submit" class="btn btn-cyber">[ CREAR ]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="viewReportModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header"><h3>DETALLE DEL REPORTE</h3><button class="close-btn" data-close="viewReportModal">×</button></div>
+            <div id="viewReportContent" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- FIREBASE SDK (Compat version for single-file HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <script>
+        // ============================================================
+        // CONFIGURACIÓN DE FIREBASE (Tus datos exactos)
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDQAxSfEdcTOYXzU4OJ6GE_r6D1Fnnu3fM",
+            authDomain: "pwrep001.firebaseapp.com",
+            databaseURL: "https://pwrep001-default-rtdb.firebaseio.com",
+            projectId: "pwrep001",
+            storageBucket: "pwrep001.firebasestorage.app",
+            messagingSenderId: "533353269125",
+            appId: "1:533353269125:web:746560cb126335e44ee6ec"
+        };
+        
+        // Usuario base solicitado: admin / sander.2020
+        // Nota: Firebase Auth requiere formato de email, usamos admin@pwrep001.com internamente
+        // pero el usuario puede escribir solo "admin" en el login.
+        const DEFAULT_ADMIN = { 
+            email: "admin@pwrep001.com", 
+            password: "sander.2020", 
+            displayName: "Administrador", 
+            role: "admin" 
+        };
+        
+        const ENCRYPTION_KEY = "nexus_cyber_sander_2026_secure_key";
+        
+        // ============================================================
+        // INICIALIZAR FIREBASE
+        // ============================================================
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        
+        let appState = { 
+            currentUser: null, departments: [], reportTypes: [], reports: [], users: [], 
+            currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null 
+        };
+        
+        const CryptoUtils = {
+            encrypt(text) {
+                if (!text) return text;
+                const key = ENCRYPTION_KEY; let result = '';
+                for (let i = 0; i < text.length; i++) { result += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length)); }
+                return btoa(unescape(encodeURIComponent(result)));
+            },
+            decrypt(encrypted) {
+                if (!encrypted) return encrypted;
+                try {
+                    const key = ENCRYPTION_KEY; const decoded = decodeURIComponent(escape(atob(encrypted))); let result = '';
+                    for (let i = 0; i < decoded.length; i++) { result += String.fromCharCode(decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length)); }
+                    return result;
+                } catch (e) { return encrypted; }
+            },
+            encryptObject(obj) { return this.encrypt(JSON.stringify(obj)); },
+            decryptObject(encrypted) { try { return JSON.parse(this.decrypt(encrypted)); } catch (e) { return null; } }
+        };
+        
+        const DB = {
+            async getDepartments() { const snap = await db.collection('departments').orderBy('name').get(); return snap.docs.map(doc => ({ id: doc.id, ...doc.data() })); },
+            async saveDepartment(data) { if (data.id) { await db.collection('departments').doc(data.id).update(data); } else { delete data.id; data.createdAt = new Date().toISOString(); await db.collection('departments').add(data); } },
+            async deleteDepartment(id) { await db.collection('departments').doc(id).delete(); },
+            async getReportTypes() { const snap = await db.collection('reportTypes').orderBy('name').get(); return snap.docs.map(doc => ({ id: doc.id, ...doc.data() })); },
+            async saveReportType(data) { if (data.id) { await db.collection('reportTypes').doc(data.id).update(data); } else { delete data.id; data.createdAt = new Date().toISOString(); await db.collection('reportTypes').add(data); } },
+            async deleteReportType(id) { await db.collection('reportTypes').doc(id).delete(); },
+            async getReports() { const snap = await db.collection('reports').orderBy('createdAt', 'desc').get(); return snap.docs.map(doc => { const data = doc.data(); return { id: doc.id, ...data, fields: data.encryptedFields ? CryptoUtils.decryptObject(data.encryptedFields) : {}, notes: data.encryptedNotes ? CryptoUtils.decrypt(data.encryptedNotes) : '' }; }); },
+            async saveReport(data) {
+                const { fields, notes, ...rest } = data;
+                const toSave = { ...rest, encryptedFields: CryptoUtils.encryptObject(fields || {}), encryptedNotes: CryptoUtils.encrypt(notes || ''), updatedAt: new Date().toISOString() };
+                if (data.id) { await db.collection('reports').doc(data.id).update(toSave); } 
+                else { delete toSave.id; toSave.createdAt = new Date().toISOString(); toSave.createdBy = appState.currentUser.email; toSave.status = toSave.status || 'pendiente'; await db.collection('reports').add(toSave); }
+            },
+            async deleteReport(id) { await db.collection('reports').doc(id).delete(); },
+            async getUsers() { const snap = await db.collection('users').get(); return snap.docs.map(doc => ({ uid: doc.id, ...doc.data() })); },
+            async saveUser(userData) {
+                const userCredential = await auth.createUserWithEmailAndPassword(userData.email, userData.password);
+                await db.collection('users').doc(userCredential.user.uid).set({ email: userData.email, displayName: userData.displayName, role: userData.role, createdAt: new Date().toISOString() });
+            },
+            async deleteUser(uid) { await db.collection('users').doc(uid).delete(); },
+            async initialize() {
+                try {
+                    const methods = await auth.fetchSignInMethodsForEmail(DEFAULT_ADMIN.email);
+                    if (methods.length === 0) {
+                        const cred = await auth.createUserWithEmailAndPassword(DEFAULT_ADMIN.email, DEFAULT_ADMIN.password);
+                        await db.collection('users').doc(cred.user.uid).set({ email: DEFAULT_ADMIN.email, displayName: DEFAULT_ADMIN.displayName, role: 'admin', createdAt: new Date().toISOString() });
+                        const defaultDepts = [
+                            { name: 'Impresión', description: 'Servicios de impresión', color: '#00f0ff' },
+                            { name: 'Cyber Café', description: 'Área de computadoras', color: '#ff00ea' },
+                            { name: 'Zona Gamer', description: 'Área de videojuegos', color: '#b537f2' },
+                            { name: 'Cafetería', description: 'Alimentos y bebidas', color: '#00ff88' }
+                        ];
+                        for (const dept of defaultDepts) { await db.collection('departments').add({ ...dept, createdAt: new Date().toISOString() }); }
+                    }
+                } catch (error) { console.error('Error en inicialización:', error); }
+            }
+        };
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inputUser = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value;
+            const errorDiv = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+            errorDiv.style.display = 'none'; btn.disabled = true;
+            btn.querySelector('.btn-text').style.display = 'none'; btn.querySelector('.btn-loader').style.display = 'inline';
+            try {
+                // Permitir login con "admin" o con el email completo
+                let userEmail = inputUser;
+                if (inputUser.toLowerCase() === 'admin') {
+                    userEmail = DEFAULT_ADMIN.email;
+                } else if (!inputUser.includes('@')) {
+                    const users = await DB.getUsers();
+                    const user = users.find(u => u.displayName.toLowerCase() === inputUser.toLowerCase());
+                    if (user) userEmail = user.email;
+                }
+                
+                const cred = await auth.signInWithEmailAndPassword(userEmail, password);
+                const userDoc = await db.collection('users').doc(cred.user.uid).get();
+                appState.currentUser = userDoc.exists ? { uid: cred.user.uid, ...userDoc.data() } : { uid: cred.user.uid, email: cred.user.email, displayName: cred.user.email.split('@')[0], role: 'user' };
+                await loadAllData(); showApp();
+            } catch (error) {
+                let errorMsg = '⚠ ACCESO DENEGADO';
+                if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') errorMsg = '⚠ USUARIO O CLAVE INCORRECTOS';
+                else if (error.code === 'auth/wrong-password') errorMsg = '⚠ CONTRASEÑA INCORRECTA';
+                errorDiv.textContent = errorMsg; errorDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false; btn.querySelector('.btn-text').style.display = 'inline'; btn.querySelector('.btn-loader').style.display = 'none';
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            if (!confirm('¿Cerrar sesión y limpiar memoria?')) return;
+            await auth.signOut(); clearAppState(); showLogin();
+        });
+
+        function clearAppState() {
+            appState = { currentUser: null, departments: [], reportTypes: [], reports: [], users: [], currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null };
+            document.getElementById('loginForm').reset(); document.getElementById('loginError').style.display = 'none';
+            ['statsGrid', 'recentReportsList', 'reportsList', 'departmentsList', 'reportTypesList', 'usersList'].forEach(id => document.getElementById(id).innerHTML = '');
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+        }
+
+        async function loadAllData() {
+            try {
+                const [departments, reportTypes, reports, users] = await Promise.all([DB.getDepartments(), DB.getReportTypes(), DB.getReports(), DB.getUsers()]);
+                appState.departments = departments; appState.reportTypes = reportTypes; appState.reports = reports; appState.users = users;
+            } catch (error) { console.error('Error al cargar datos:', error); alert('⚠ Error al cargar datos. Revisa la configuración de Firebase.'); }
+        }
+
+        function showLogin() { document.getElementById('loginScreen').classList.add('active'); document.getElementById('appScreen').classList.remove('active'); }
+        function showApp() {
+            document.getElementById('loginScreen').classList.remove('active'); document.getElementById('appScreen').classList.add('active');
+            document.getElementById('currentUserDisplay').textContent = (appState.currentUser.displayName || appState.currentUser.email).toUpperCase();
+            updateDashboard(); updateFilters();
+        }
+
+        document.querySelectorAll('.nav-btn[data-section]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const section = btn.dataset.section;
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById(section).classList.add('active');
+                if (section === 'dashboard') updateDashboard();
+                if (section === 'reports') updateReportsList();
+                if (section === 'config') updateConfig();
+            });
+        });
+
+        function updateDashboard() {
+            const statsGrid = document.getElementById('statsGrid');
+            const deptStats = appState.departments.map(dept => ({ name: dept.name, color: dept.color || '#00f0ff', count: appState.reports.filter(r => r.departmentId === dept.id).length, pending: appState.reports.filter(r => r.departmentId === dept.id && r.status === 'pendiente').length }));
+            const totalPending = appState.reports.filter(r => r.status === 'pendiente').length;
+            const totalResolved = appState.reports.filter(r => r.status === 'resuelto').length;
+            statsGrid.innerHTML = `
+                <div class="stat-card"><h3>TOTAL REPORTES</h3><p class="stat-number">${appState.reports.length}</p><p>todos los registros</p></div>
+                <div class="stat-card"><h3>PENDIENTES</h3><p class="stat-number" style="color: var(--warning);">${totalPending}</p><p>por atender</p></div>
+                <div class="stat-card"><h3>RESUELTOS</h3><p class="stat-number" style="color: var(--success);">${totalResolved}</p><p>completados</p></div>
+                ${deptStats.map(stat => `<div class="stat-card"><h3>${stat.name.toUpperCase()}</h3><p class="stat-number" style="color: ${stat.color}; text-shadow: 0 0 15px ${stat.color};">${stat.count}</p><p>${stat.pending} pendientes</p></div>`).join('')}
+            `;
+            const recent = appState.reports.slice(0, 5);
+            document.getElementById('recentReportsList').innerHTML = recent.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">◈</div><h3>SIN REPORTES</h3><p>// NO HAY DATOS REGISTRADOS</p></div>' : recent.map(r => createReportCard(r)).join('');
+        }
+
+        document.getElementById('newReportBtn').addEventListener('click', () => {
+            appState.editingReportId = null; document.getElementById('reportModalTitle').textContent = 'NUEVO REPORTE'; document.getElementById('reportForm').reset(); document.getElementById('reportStatus').value = 'pendiente'; document.getElementById('dynamicFields').innerHTML = '';
+            const deptSelect = document.getElementById('reportDepartment');
+            deptSelect.innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            document.getElementById('reportType').innerHTML = '<option value="">Selecciona un departamento primero</option>';
+            openModal('reportModal');
+        });
+
+        document.getElementById('reportDepartment').addEventListener('change', (e) => {
+            const deptId = e.target.value;
+            if (!deptId) { document.getElementById('reportType').innerHTML = '<option value="">Selecciona un departamento primero</option>'; document.getElementById('dynamicFields').innerHTML = ''; return; }
+            const types = appState.reportTypes.filter(t => t.departmentId === deptId);
+            document.getElementById('reportType').innerHTML = '<option value="">Seleccionar tipo...</option>' + types.map(t => `<option value="${t.id}">${t.icon || '▤'} ${t.name}</option>`).join('');
+            document.getElementById('dynamicFields').innerHTML = '';
+        });
+
+        document.getElementById('reportType').addEventListener('change', (e) => {
+            const typeId = e.target.value; const container = document.getElementById('dynamicFields');
+            if (!typeId) { container.innerHTML = ''; return; }
+            const reportType = appState.reportTypes.find(t => t.id === typeId);
+            if (!reportType || !reportType.fields) { container.innerHTML = ''; return; }
+            container.innerHTML = reportType.fields.map(field => createFieldInput(field)).join('');
+        });
+
+        function createFieldInput(field) {
+            const required = field.required ? 'required' : ''; let input = '';
+            switch (field.type) {
+                case 'text': input = `<input type="text" name="field_${field.id}" ${required}>`; break;
+                case 'number': input = `<input type="number" name="field_${field.id}" ${required} step="any">`; break;
+                case 'textarea': input = `<textarea name="field_${field.id}" ${required}></textarea>`; break;
+                case 'select': input = `<select name="field_${field.id}" ${required}><option value="">Seleccionar...</option>${(field.options || []).map(opt => `<option value="${opt}">${opt}</option>`).join('')}</select>`; break;
+                case 'date': input = `<input type="date" name="field_${field.id}" ${required}>`; break;
+                case 'checkbox': input = `<label class="cyber-checkbox"><input type="checkbox" name="field_${field.id}"> <span class="checkbox-label">${field.name}</span></label>`; break;
+            }
+            return `<div class="form-group"><label class="cyber-label"><span class="label-prefix">&gt;</span>${field.name.toUpperCase()} ${field.required ? '*' : ''}</label>${input}</div>`;
+        }
+
+        document.getElementById('reportForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const departmentId = document.getElementById('reportDepartment').value;
+            const reportTypeId = document.getElementById('reportType').value;
+            const priority = document.getElementById('reportPriority').value;
+            const status = document.getElementById('reportStatus').value;
+            const notes = document.getElementById('reportNotes').value;
+            const reportType = appState.reportTypes.find(t => t.id === reportTypeId);
+            const fields = {};
+            if (reportType && reportType.fields) {
+                reportType.fields.forEach(field => {
+                    const element = document.querySelector(`[name="field_${field.id}"]`);
+                    if (element) fields[field.name] = field.type === 'checkbox' ? element.checked : element.value;
+                });
+            }
+            try {
+                const data = { departmentId, reportTypeId, priority, status, notes, fields };
+                if (appState.editingReportId) data.id = appState.editingReportId;
+                await DB.saveReport(data);
+                alert(appState.editingReportId ? '✅ REPORTE ACTUALIZADO' : '✅ REPORTE CREADO');
+                closeModal('reportModal'); await loadAllData(); updateReportsList(); updateDashboard();
+            } catch (error) { console.error('Error al guardar:', error); alert('⚠ Error al guardar el reporte'); }
+        });
+
+        function updateFilters() {
+            document.getElementById('filterDepartment').innerHTML = '<option value="">◈ Todos los departamentos</option>' + appState.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            document.getElementById('filterReportType').innerHTML = '<option value="">◈ Todos los tipos</option>' + appState.reportTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+        }
+
+        ['filterDepartment', 'filterReportType', 'filterStatus'].forEach(id => document.getElementById(id).addEventListener('change', updateReportsList));
+        document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+            document.getElementById('filterDepartment').value = ''; document.getElementById('filterReportType').value = ''; document.getElementById('filterStatus').value = ''; updateReportsList();
+        });
+
+        function updateReportsList() {
+            const deptFilter = document.getElementById('filterDepartment').value;
+            const typeFilter = document.getElementById('filterReportType').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            let filtered = [...appState.reports];
+            if (deptFilter) filtered = filtered.filter(r => r.departmentId === deptFilter);
+            if (typeFilter) filtered = filtered.filter(r => r.reportTypeId === typeFilter);
+            if (statusFilter) filtered = filtered.filter(r => r.status === statusFilter);
+            document.getElementById('reportsList').innerHTML = filtered.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">◈</div><h3>SIN RESULTADOS</h3><p>// NO SE ENCONTRARON REPORTES</p></div>' : filtered.map(r => createReportCard(r)).join('');
+        }
+
+        function createReportCard(report) {
+            const department = appState.departments.find(d => d.id === report.departmentId);
+            const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
+            const date = new Date(report.createdAt).toLocaleString('es-ES');
+            let fieldsHTML = '';
+            if (report.fields && Object.keys(report.fields).length > 0) {
+                fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).slice(0, 3).map(([key, value]) => `<div class="report-field"><strong>${key}:</strong> ${value}</div>`).join('');
+            }
+            return `
+                <div class="report-card priority-${report.priority}" onclick="viewReport('${report.id}')">
+                    <div class="report-header">
+                        <div class="report-title">${reportType ? (reportType.icon || '▤') + ' ' + reportType.name : 'SIN TIPO'}</div>
+                        <div class="report-meta">
+                            <span class="report-badge badge-department">${department ? department.name : 'N/A'}</span>
+                            <span class="report-badge badge-priority">${report.priority}</span>
+                            <span class="report-badge badge-status ${report.status}">${report.status.replace('_', ' ')}</span>
+                        </div>
+                    </div>
+                    <div class="report-content">${fieldsHTML}${report.notes ? `<div class="report-field"><strong>NOTAS:</strong> ${report.notes.substring(0, 100)}${report.notes.length > 100 ? '...' : ''}</div>` : ''}</div>
+                    <div class="report-footer">
+                        <span class="report-date">◷ ${date}</span>
+                        <div class="report-actions">
+                            <button class="btn btn-ghost btn-small" onclick="event.stopPropagation(); editReport('${report.id}')">EDITAR</button>
+                            ${report.status !== 'resuelto' ? `<button class="btn btn-success btn-small" onclick="event.stopPropagation(); resolveReport('${report.id}')">✓ RESOLVER</button>` : ''}
+                            <button class="btn btn-danger btn-small" onclick="event.stopPropagation(); deleteReport('${report.id}')">×</button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function viewReport(id) {
+            const report = appState.reports.find(r => r.id === id); if (!report) return;
+            const department = appState.departments.find(d => d.id === report.departmentId);
+            const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
+            const date = new Date(report.createdAt).toLocaleString('es-ES');
+            let fieldsHTML = '';
+            if (report.fields && Object.keys(report.fields).length > 0) {
+                fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).map(([key, value]) => `<div class="view-field"><div class="view-field-label">${key}</div><div class="view-field-value">${value}</div></div>`).join('');
+            }
+            document.getElementById('viewReportContent').innerHTML = `
+                <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <span class="report-badge badge-department">${department ? department.name : 'N/A'}</span>
+                    <span class="report-badge badge-type">${reportType ? reportType.name : 'N/A'}</span>
+                    <span class="report-badge badge-priority">${report.priority}</span>
+                    <span class="report-badge badge-status ${report.status}">${report.status.replace('_', ' ')}</span>
+                </div>${fieldsHTML}
+                ${report.notes ? `<div class="view-notes"><strong>NOTAS:</strong><br>${report.notes}</div>` : ''}
+                <div style="margin-top: 1rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px;">◷ CREADO: ${date}<br>◉ POR: ${report.createdBy || 'N/A'}</div>`;
+            openModal('viewReportModal');
+        }
+
+        function editReport(id) {
+            const report = appState.reports.find(r => r.id === id); if (!report) return;
+            appState.editingReportId = id; document.getElementById('reportModalTitle').textContent = 'EDITAR REPORTE';
+            const deptSelect = document.getElementById('reportDepartment');
+            deptSelect.innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}" ${d.id === report.departmentId ? 'selected' : ''}>${d.name}</option>`).join('');
+            const types = appState.reportTypes.filter(t => t.departmentId === report.departmentId);
+            document.getElementById('reportType').innerHTML = '<option value="">Seleccionar tipo...</option>' + types.map(t => `<option value="${t.id}" ${t.id === report.reportTypeId ? 'selected' : ''}>${t.icon || '▤'} ${t.name}</option>`).join('');
+            const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
+            if (reportType && reportType.fields) {
+                document.getElementById('dynamicFields').innerHTML = reportType.fields.map(field => createFieldInput(field)).join('');
+                reportType.fields.forEach(field => {
+                    const element = document.querySelector(`[name="field_${field.id}"]`);
+                    if (element && report.fields && report.fields[field.name] !== undefined) {
+                        if (field.type === 'checkbox') element.checked = report.fields[field.name]; else element.value = report.fields[field.name];
+                    }
+                });
+            }
+            document.getElementById('reportPriority').value = report.priority;
+            document.getElementById('reportStatus').value = report.status;
+            document.getElementById('reportNotes').value = report.notes || '';
+            openModal('reportModal');
+        }
+
+        async function resolveReport(id) { if (!confirm('¿Marcar como resuelto?')) return; try { await DB.saveReport({ id, status: 'resuelto' }); await loadAllData(); updateReportsList(); updateDashboard(); } catch (error) { alert('⚠ Error al actualizar'); } }
+        async function deleteReport(id) { if (!confirm('¿Eliminar este reporte?')) return; try { await DB.deleteReport(id); await loadAllData(); updateReportsList(); updateDashboard(); } catch (error) { alert('⚠ Error al eliminar'); } }
+
+        function updateConfig() { updateDepartmentsList(); updateReportTypesList(); updateUsersList(); }
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(`${tab}Tab`).classList.add('active');
+            });
+        });
+
+        document.getElementById('addDepartmentBtn').addEventListener('click', () => { appState.editingDepartmentId = null; document.getElementById('departmentModalTitle').textContent = 'NUEVO DEPARTAMENTO'; document.getElementById('departmentForm').reset(); document.getElementById('departmentColor').value = '#00f0ff'; openModal('departmentModal'); });
+        document.getElementById('departmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); const data = { name: document.getElementById('departmentName').value, description: document.getElementById('departmentDescription').value, color: document.getElementById('departmentColor').value };
+            if (appState.editingDepartmentId) data.id = appState.editingDepartmentId;
+            try { await DB.saveDepartment(data); alert('✅ DEPARTAMENTO GUARDADO'); closeModal('departmentModal'); await loadAllData(); updateConfig(); updateFilters(); } catch (error) { alert('⚠ Error al guardar'); }
+        });
+        function editDepartment(id) { const dept = appState.departments.find(d => d.id === id); if (!dept) return; appState.editingDepartmentId = id; document.getElementById('departmentModalTitle').textContent = 'EDITAR DEPARTAMENTO'; document.getElementById('departmentName').value = dept.name; document.getElementById('departmentDescription').value = dept.description || ''; document.getElementById('departmentColor').value = dept.color || '#00f0ff'; openModal('departmentModal'); }
+        async function deleteDepartment(id) { if (appState.reports.some(r => r.departmentId === id)) { alert('⚠ No se puede eliminar: hay reportes asociados'); return; } if (!confirm('¿Eliminar este departamento?')) return; try { await DB.deleteDepartment(id); await loadAllData(); updateConfig(); updateFilters(); } catch (error) { alert('⚠ Error al eliminar'); } }
+        function updateDepartmentsList() {
+            const list = document.getElementById('departmentsList');
+            if (appState.departments.length === 0) { list.innerHTML = '<div class="empty-state"><h3>SIN DEPARTAMENTOS</h3><p>// AGREGA EL PRIMERO</p></div>'; return; }
+            list.innerHTML = appState.departments.map(dept => { const count = appState.reports.filter(r => r.departmentId === dept.id).length; return `<div class="config-card"><div class="config-card-header"><div class="config-card-title"><span class="color-dot" style="background:${dept.color || '#00f0ff'}; color:${dept.color || '#00f0ff'};"></span>${dept.name}</div><div class="config-card-actions"><button class="btn btn-ghost btn-small" onclick="editDepartment('${dept.id}')">EDITAR</button><button class="btn btn-danger btn-small" onclick="deleteDepartment('${dept.id}')">×</button></div></div><div class="config-card-content">${dept.description || 'Sin descripción'}</div><div class="config-card-meta">◈ ${count} REPORTES</div></div>`; }).join('');
+        }
+
+        document.getElementById('addReportTypeBtn').addEventListener('click', () => { appState.editingReportTypeId = null; appState.currentFields = []; document.getElementById('reportTypeModalTitle').textContent = 'NUEVO TIPO DE REPORTE'; document.getElementById('reportTypeForm').reset(); updateFieldsList(); document.getElementById('reportTypeDepartment').innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join(''); openModal('reportTypeModal'); });
+        document.getElementById('addFieldBtn').addEventListener('click', () => { document.getElementById('fieldForm').reset(); document.getElementById('fieldOptionsGroup').style.display = 'none'; openModal('fieldModal'); });
+        document.getElementById('fieldType').addEventListener('change', (e) => { document.getElementById('fieldOptionsGroup').style.display = e.target.value === 'select' ? 'block' : 'none'; });
+        document.getElementById('fieldForm').addEventListener('submit', (e) => {
+            e.preventDefault(); const field = { id: 'field_' + Date.now(), name: document.getElementById('fieldName').value, type: document.getElementById('fieldType').value, required: document.getElementById('fieldRequired').checked };
+            if (field.type === 'select') field.options = document.getElementById('fieldOptions').value.split('\n').map(o => o.trim()).filter(o => o);
+            appState.currentFields.push(field); updateFieldsList(); closeModal('fieldModal');
+        });
+        function updateFieldsList() {
+            const list = document.getElementById('fieldsList');
+            if (appState.currentFields.length === 0) { list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:1rem;font-family:\'Share Tech Mono\',monospace;font-size:0.85rem;">// SIN CAMPOS CONFIGURADOS</p>'; return; }
+            list.innerHTML = appState.currentFields.map((field, index) => `<div class="field-item"><div class="field-info"><div class="field-name">${field.name} ${field.required ? '*' : ''}</div><div class="field-type">${field.type} ${field.options ? `(${field.options.length} opciones)` : ''}</div></div><button type="button" class="btn btn-danger btn-small" onclick="removeField(${index})">×</button></div>`).join('');
+        }
+        function removeField(index) { appState.currentFields.splice(index, 1); updateFieldsList(); }
+        document.getElementById('reportTypeForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); const data = { name: document.getElementById('reportTypeName').value, departmentId: document.getElementById('reportTypeDepartment').value, description: document.getElementById('reportTypeDescription').value, icon: document.getElementById('reportTypeIcon').value || '▤', fields: appState.currentFields };
+            if (appState.editingReportTypeId) data.id = appState.editingReportTypeId;
+            try { await DB.saveReportType(data); alert('✅ TIPO DE REPORTE GUARDADO'); closeModal('reportTypeModal'); appState.currentFields = []; await loadAllData(); updateConfig(); updateFilters(); } catch (error) { alert('⚠ Error al guardar'); }
+        });
+        function editReportType(id) {
+            const rt = appState.reportTypes.find(t => t.id === id); if (!rt) return;
+            appState.editingReportTypeId = id; appState.currentFields = rt.fields || [];
+            document.getElementById('reportTypeModalTitle').textContent = 'EDITAR TIPO DE REPORTE';
+            document.getElementById('reportTypeName').value = rt.name; document.getElementById('reportTypeDescription').value = rt.description || ''; document.getElementById('reportTypeIcon').value = rt.icon || '';
+            document.getElementById('reportTypeDepartment').innerHTML = '<option value="">Seleccionar...</option>' + appState.departments.map(d => `<option value="${d.id}" ${d.id === rt.departmentId ? 'selected' : ''}>${d.name}</option>`).join('');
+            updateFieldsList(); openModal('reportTypeModal');
+        }
+        async function deleteReportType(id) { if (appState.reports.some(r => r.reportTypeId === id)) { alert('⚠ No se puede eliminar: hay reportes de este tipo'); return; } if (!confirm('¿Eliminar este tipo de reporte?')) return; try { await DB.deleteReportType(id); await loadAllData(); updateConfig(); updateFilters(); } catch (error) { alert('⚠ Error al eliminar'); } }
+        function updateReportTypesList() {
+            const list = document.getElementById('reportTypesList');
+            if (appState.reportTypes.length === 0) { list.innerHTML = '<div class="empty-state"><h3>SIN TIPOS</h3><p>// AGREGA EL PRIMERO</p></div>'; return; }
+            list.innerHTML = appState.reportTypes.map(rt => { const dept = appState.departments.find(d => d.id === rt.departmentId); const count = appState.reports.filter(r => r.reportTypeId === rt.id).length; const fieldsCount = rt.fields ? rt.fields.length : 0; return `<div class="config-card"><div class="config-card-header"><div class="config-card-title">${rt.icon || '▤'} ${rt.name}</div><div class="config-card-actions"><button class="btn btn-ghost btn-small" onclick="editReportType('${rt.id}')">EDITAR</button><button class="btn btn-danger btn-small" onclick="deleteReportType('${rt.id}')">×</button></div></div><div class="config-card-content">${rt.description || 'Sin descripción'}<br><strong style="color:var(--cyan);">DEPT:</strong> ${dept ? dept.name : 'N/A'} | <strong style="color:var(--magenta);">CAMPOS:</strong> ${fieldsCount}</div><div class="config-card-meta">◈ ${count} REPORTES</div></div>`; }).join('');
+        }
+
+        document.getElementById('addUserBtn').addEventListener('click', () => { document.getElementById('userForm').reset(); openModal('userModal'); });
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); const userData = { email: document.getElementById('userName').value, password: document.getElementById('userPassword').value, displayName: document.getElementById('userName').value.split('@')[0], role: document.getElementById('userRole').value };
+            try { await DB.saveUser(userData); alert('✅ USUARIO CREADO'); closeModal('userModal'); await loadAllData(); updateUsersList(); } catch (error) { let msg = '⚠ Error al crear usuario'; if (error.code === 'auth/email-already-in-use') msg = '⚠ Email ya está en uso'; else if (error.code === 'auth/weak-password') msg = '⚠ Contraseña muy débil (mínimo 6 caracteres)'; alert(msg); }
+        });
+        async function deleteUser(uid) { if (uid === appState.currentUser.uid) { alert('⚠ No puedes eliminar tu propio usuario'); return; } if (!confirm('¿Eliminar este usuario?')) return; try { await DB.deleteUser(uid); await loadAllData(); updateUsersList(); } catch (error) { alert('⚠ Error al eliminar'); } }
+        function updateUsersList() {
+            document.getElementById('usersList').innerHTML = appState.users.map(user => `<div class="config-card"><div class="config-card-header"><div class="config-card-title">◉ ${user.displayName || user.email}</div><div class="config-card-actions"><span class="report-badge badge-department">${user.role}</span>${user.uid !== appState.currentUser.uid ? `<button class="btn btn-danger btn-small" onclick="deleteUser('${user.uid}')">×</button>` : ''}</div></div><div class="config-card-content" style="font-family:'Share Tech Mono',monospace;font-size:0.85rem;">📧 ${user.email}</div></div>`).join('');
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+        document.querySelectorAll('.modal').forEach(modal => modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); }));
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try { await DB.initialize(); } catch (error) { console.error('Error en inicialización:', error); }
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    try {
+                        const userDoc = await db.collection('users').doc(user.uid).get();
+                        appState.currentUser = userDoc.exists ? { uid: user.uid, ...userDoc.data() } : { uid: user.uid, email: user.email, displayName: user.email.split('@')[0], role: 'user' };
+                        await loadAllData(); showApp();
+                    } catch (error) { console.error('Error al cargar sesión:', error); showLogin(); }
+                } else { clearAppState(); showLogin(); }
+            });
+        });
+
+        window.viewReport = viewReport; window.editReport = editReport; window.resolveReport = resolveReport; window.deleteReport = deleteReport;
+        window.editDepartment = editDepartment; window.deleteDepartment = deleteDepartment; window.editReportType = editReportType; window.deleteReportType = deleteReportType;
+        window.removeField = removeField; window.deleteUser = deleteUser;
+    </script>
+</body>
+</html>
