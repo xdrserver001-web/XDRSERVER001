@@ -140,8 +140,6 @@
         .report-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .verified-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(0, 255, 136, 0.05); border-left: 2px solid var(--success); font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--success); letter-spacing: 1px; }
 
-        /* Filtro de fecha activo */
-        .date-filter-active { background: rgba(0, 240, 255, 0.08); border-color: var(--cyan); }
         .date-range-display { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 1px; margin-left: 1rem; padding: 0.3rem 0.8rem; background: rgba(0, 240, 255, 0.1); border-radius: 2px; }
 
         .config-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: var(--bg-panel); padding: 0.5rem; border: 1px solid var(--border); flex-wrap: wrap; }
@@ -222,7 +220,7 @@
             <div class="corner corner-bl"></div><div class="corner corner-br"></div>
             <div class="login-header">
                 <div class="logo-glitch">NEXUS</div>
-                <div class="subtitle">// SISTEMA DE REPORTES OPERATIVOS v3.1</div>
+                <div class="subtitle">// SISTEMA DE REPORTES OPERATIVOS v3.2</div>
                 <div class="status-line"><span class="status-dot"></span><span>SYSTEM ONLINE</span></div>
             </div>
             <form id="loginForm" class="login-form">
@@ -263,6 +261,7 @@
         </nav>
 
         <main class="main-content">
+            <!-- DASHBOARD -->
             <section id="dashboard" class="section active">
                 <div class="section-header">
                     <div>
@@ -272,7 +271,7 @@
                     <div class="user-info"><span class="user-icon">◉</span> <span id="currentUserDisplay"></span></div>
                 </div>
 
-                <!-- FILTROS: Departamento + Fecha -->
+                <!-- FILTROS: Departamento + Fecha + Estado -->
                 <div class="panel filters-panel" style="margin-bottom: 1.5rem;">
                     <div class="filters">
                         <label class="filter-label"><span class="label-prefix">&gt;</span>DEPARTAMENTO:</label>
@@ -289,6 +288,13 @@
                             <option value="lastMonth">📅 MES ANTERIOR</option>
                             <option value="custom">📅 RANGO PERSONALIZADO</option>
                             <option value="all" selected>◈ TODO EL HISTÓRICO</option>
+                        </select>
+
+                        <label class="filter-label"><span class="label-prefix">&gt;</span>ESTADO:</label>
+                        <select id="dashboardStatusFilter" style="min-width: 220px;">
+                            <option value="">◈ TODOS LOS ESTADOS</option>
+                            <option value="pendiente">⏳ PENDIENTES</option>
+                            <option value="verificado">✓ VERIFICADOS</option>
                         </select>
 
                         <!-- Rango personalizado (oculto por defecto) -->
@@ -313,6 +319,7 @@
                 </div>
             </section>
 
+            <!-- REPORTES -->
             <section id="reports" class="section">
                 <div class="section-header">
                     <div>
@@ -336,6 +343,7 @@
                 <div id="reportsList" class="reports-list"></div>
             </section>
 
+            <!-- CONFIG -->
             <section id="config" class="section">
                 <div class="section-header">
                     <div>
@@ -518,6 +526,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     
     <script>
+        // ============================================================
+        // CONFIGURACIÓN FIREBASE
+        // ============================================================
         const firebaseConfig = {
             apiKey: "AIzaSyDQAxSfEdcTOYXzU4OJ6GE_r6D1Fnnu3fM",
             authDomain: "pwrep001.firebaseapp.com",
@@ -544,9 +555,12 @@
             currentUser: null, departments: [], reportTypes: [], reports: [], users: [], 
             currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null,
             dashboardDeptFilter: '', dashboardDateRange: 'all', dashboardDateFrom: null, dashboardDateTo: null,
-            pendingDeleteAction: null
+            dashboardStatusFilter: '', pendingDeleteAction: null
         };
         
+        // ============================================================
+        // ENCRIPTACIÓN
+        // ============================================================
         const CryptoUtils = {
             encrypt(text) {
                 if (!text) return text;
@@ -566,6 +580,9 @@
             decryptObject(encrypted) { try { return JSON.parse(this.decrypt(encrypted)); } catch (e) { return null; } }
         };
         
+        // ============================================================
+        // SERVICIO DE BASE DE DATOS
+        // ============================================================
         const DB = {
             async getDepartments() { const snap = await db.collection('departments').orderBy('name').get(); return snap.docs.map(doc => ({ id: doc.id, ...doc.data() })); },
             async saveDepartment(data) { if (data.id) { await db.collection('departments').doc(data.id).update(data); } else { delete data.id; data.createdAt = new Date().toISOString(); await db.collection('departments').add(data); } },
@@ -660,7 +677,7 @@
                     if (!fromStr || !toStr) return null;
                     const from = new Date(fromStr);
                     const to = new Date(toStr);
-                    to.setDate(to.getDate() + 1); // Incluir el día final
+                    to.setDate(to.getDate() + 1);
                     return { from, to, label: `RANGO: ${fromStr} → ${toStr}` };
                 }
                 
@@ -672,16 +689,11 @@
             }
         }
 
-        function formatDateShort(date) {
-            return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        }
-
         // Mostrar/ocultar rango personalizado
         document.getElementById('dashboardDateRange').addEventListener('change', (e) => {
             const customRange = document.getElementById('customDateRange');
             if (e.target.value === 'custom') {
                 customRange.style.display = 'flex';
-                // Establecer valores por defecto (último mes)
                 const today = new Date();
                 const lastMonth = new Date(today);
                 lastMonth.setMonth(lastMonth.getMonth() - 1);
@@ -696,7 +708,6 @@
             updateDashboard();
         });
 
-        // Actualizar cuando cambian las fechas personalizadas
         document.getElementById('dateFrom').addEventListener('change', () => {
             if (appState.dashboardDateRange === 'custom') updateDashboard();
         });
@@ -704,7 +715,9 @@
             if (appState.dashboardDateRange === 'custom') updateDashboard();
         });
 
-        // CLAVE MAESTRA
+        // ============================================================
+        // 🔐 SISTEMA DE CLAVE MAESTRA
+        // ============================================================
         function requestMasterKey(action) {
             return new Promise((resolve) => {
                 appState.pendingDeleteAction = { action, resolve };
@@ -731,7 +744,9 @@
         document.getElementById('masterKeyInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('confirmMasterKey').click(); });
         document.querySelector('[data-close="masterKeyModal"]').addEventListener('click', () => { if (appState.pendingDeleteAction) { appState.pendingDeleteAction.resolve(false); appState.pendingDeleteAction = null; } });
 
+        // ============================================================
         // LOGIN
+        // ============================================================
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const username = document.getElementById('loginUser').value.trim();
@@ -764,7 +779,7 @@
         });
 
         function clearAppState() {
-            appState = { currentUser: null, departments: [], reportTypes: [], reports: [], users: [], currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null, dashboardDeptFilter: '', dashboardDateRange: 'all', dashboardDateFrom: null, dashboardDateTo: null, pendingDeleteAction: null };
+            appState = { currentUser: null, departments: [], reportTypes: [], reports: [], users: [], currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null, dashboardDeptFilter: '', dashboardDateRange: 'all', dashboardDateFrom: null, dashboardDateTo: null, dashboardStatusFilter: '', pendingDeleteAction: null };
             document.getElementById('loginForm').reset(); document.getElementById('loginError').style.display = 'none';
             ['statsGrid', 'recentReportsList', 'reportsList', 'departmentsList', 'reportTypesList', 'usersList'].forEach(id => document.getElementById(id).innerHTML = '');
             document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
@@ -803,23 +818,27 @@
         }
         document.getElementById('dashboardDeptFilter').addEventListener('change', (e) => { appState.dashboardDeptFilter = e.target.value; updateDashboard(); });
 
+        // Filtro de estado en Dashboard
+        document.getElementById('dashboardStatusFilter').addEventListener('change', (e) => {
+            appState.dashboardStatusFilter = e.target.value;
+            updateDashboard();
+        });
+
         // ============================================================
-        // 📅 DASHBOARD CON FILTRO DE FECHA
+        // 📅 DASHBOARD CON FILTROS: DEPARTAMENTO + FECHA + ESTADO
         // ============================================================
         function updateDashboard() {
             const statsGrid = document.getElementById('statsGrid');
             const deptFilter = appState.dashboardDeptFilter;
             const dateRangeType = appState.dashboardDateRange;
+            const statusFilter = appState.dashboardStatusFilter;
             
-            // Obtener rango de fechas
             const dateRange = getDateRange(dateRangeType);
             
-            // Filtrar por departamento
             let filteredReports = deptFilter 
                 ? appState.reports.filter(r => r.departmentId === deptFilter)
                 : [...appState.reports];
             
-            // Filtrar por fecha
             if (dateRange) {
                 filteredReports = filteredReports.filter(r => {
                     const reportDate = new Date(r.createdAt);
@@ -827,10 +846,14 @@
                 });
             }
             
-            // Mostrar indicador de filtro activo
+            if (statusFilter) {
+                filteredReports = filteredReports.filter(r => r.status === statusFilter);
+            }
+            
+            // Indicador de filtro activo
             const filterDisplay = document.getElementById('activeFilterDisplay');
             const filterText = document.getElementById('filterDisplayText');
-            if (dateRangeType !== 'all' || deptFilter) {
+            if (dateRangeType !== 'all' || deptFilter || statusFilter) {
                 filterDisplay.style.display = 'block';
                 let text = '📊 FILTRO ACTIVO: ';
                 if (deptFilter) {
@@ -838,6 +861,10 @@
                     text += (dept ? dept.name : 'DEPTO') + ' | ';
                 }
                 text += dateRange ? dateRange.label : '';
+                if (statusFilter) {
+                    const statusLabel = statusFilter === 'verificado' ? '✓ VERIFICADOS' : '⏳ PENDIENTES';
+                    text += ' | ' + statusLabel;
+                }
                 filterText.textContent = text;
             } else {
                 filterDisplay.style.display = 'none';
@@ -859,7 +886,6 @@
                 ${deptStats.map(stat => `<div class="stat-card"><h3>${stat.name.toUpperCase()}</h3><p class="stat-number" style="color: ${stat.color}; text-shadow: 0 0 15px ${stat.color};">${stat.count}</p><p>${stat.verified} verificados</p></div>`).join('')}
             `;
             
-            // 📅 Ordenar por fecha (más reciente primero) - mostrar TODOS los del rango
             const sorted = [...filteredReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             const recentList = document.getElementById('recentReportsList');
             
@@ -870,7 +896,9 @@
             }
         }
 
+        // ============================================================
         // CREAR REPORTE
+        // ============================================================
         document.getElementById('newReportBtn').addEventListener('click', () => {
             appState.editingReportId = null; document.getElementById('reportModalTitle').textContent = 'NUEVO REPORTE OPERATIVO'; document.getElementById('reportForm').reset(); document.getElementById('dynamicFields').innerHTML = '';
             const deptSelect = document.getElementById('reportDepartment');
@@ -1096,6 +1124,9 @@
             try { await DB.deleteReport(id); await loadAllData(); updateReportsList(); updateDashboard(); } catch (error) { alert('⚠ Error al eliminar'); } 
         }
 
+        // ============================================================
+        // CONFIGURACIÓN
+        // ============================================================
         function updateConfig() { updateDepartmentsList(); updateReportTypesList(); updateUsersList(); }
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
