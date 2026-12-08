@@ -51,7 +51,8 @@
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.15), var(--glow-cyan); background: var(--bg-panel-light); }
         .form-group textarea { resize: vertical; min-height: 80px; }
         .form-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300f0ff' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px; padding-right: 2.5rem; }
-        .form-group input[type="color"] { height: 45px; padding: 4px; cursor: pointer; }
+        .form-group input[type="color"], .form-group input[type="date"] { height: 45px; padding: 4px; cursor: pointer; }
+        .form-group input[type="date"] { color-scheme: dark; }
         .cyber-checkbox { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; color: var(--text); letter-spacing: 1px; }
         .cyber-checkbox input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--cyan); }
         .error-message { background: rgba(255, 56, 96, 0.1); color: var(--danger); padding: 0.75rem; border-left: 3px solid var(--danger); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; letter-spacing: 1px; }
@@ -107,8 +108,9 @@
         .panel-indicator { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
         .filters-panel { padding: 1.25rem; }
         .filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
-        .filters select { padding: 0.6rem 1rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; min-width: 200px; border-radius: 2px; transition: all 0.3s; }
-        .filters select:hover { border-color: var(--cyan); }
+        .filters select, .filters input[type="date"] { padding: 0.6rem 1rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; min-width: 200px; border-radius: 2px; transition: all 0.3s; }
+        .filters select:hover, .filters input[type="date"]:hover { border-color: var(--cyan); }
+        .filter-label { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 2px; display: flex; align-items: center; gap: 0.5rem; }
 
         .reports-list { display: grid; gap: 1rem; padding: 1.5rem; }
         .report-card { background: var(--bg-panel-light); padding: 1.5rem; border: 1px solid var(--border); border-left: 3px solid var(--cyan); cursor: pointer; transition: all 0.3s; position: relative; }
@@ -128,7 +130,6 @@
         .badge-department { background: rgba(0, 240, 255, 0.1); color: var(--cyan); border-color: var(--cyan); }
         .badge-type { background: rgba(255, 0, 234, 0.1); color: var(--magenta); border-color: var(--magenta); }
         .badge-priority { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
-        .badge-status { background: rgba(0, 255, 136, 0.1); color: var(--success); border-color: var(--success); }
         .badge-verified { background: rgba(0, 255, 136, 0.2); color: var(--success); border-color: var(--success); }
         .badge-pending { background: rgba(255, 184, 0, 0.1); color: var(--warning); border-color: var(--warning); }
         .report-content { color: var(--text-dim); margin-bottom: 1rem; font-size: 0.95rem; }
@@ -138,6 +139,10 @@
         .report-date { color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; letter-spacing: 1px; }
         .report-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .verified-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(0, 255, 136, 0.05); border-left: 2px solid var(--success); font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--success); letter-spacing: 1px; }
+
+        /* Filtro de fecha activo */
+        .date-filter-active { background: rgba(0, 240, 255, 0.08); border-color: var(--cyan); }
+        .date-range-display { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 1px; margin-left: 1rem; padding: 0.3rem 0.8rem; background: rgba(0, 240, 255, 0.1); border-radius: 2px; }
 
         .config-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: var(--bg-panel); padding: 0.5rem; border: 1px solid var(--border); flex-wrap: wrap; }
         .tab-btn { padding: 0.75rem 1.5rem; background: transparent; border: 1px solid transparent; color: var(--text-dim); font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 1.5px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 0.5rem; }
@@ -197,7 +202,7 @@
             .main-content { padding: 1rem; }
             .stats-grid { grid-template-columns: 1fr; }
             .filters { flex-direction: column; }
-            .filters select { width: 100%; }
+            .filters select, .filters input[type="date"] { width: 100%; }
             .login-container { padding: 2rem 1.5rem; }
             .logo-glitch { font-size: 2.2rem; letter-spacing: 5px; }
             .section-header { flex-direction: column; align-items: flex-start; }
@@ -217,7 +222,7 @@
             <div class="corner corner-bl"></div><div class="corner corner-br"></div>
             <div class="login-header">
                 <div class="logo-glitch">NEXUS</div>
-                <div class="subtitle">// SISTEMA DE REPORTES OPERATIVOS v3.0</div>
+                <div class="subtitle">// SISTEMA DE REPORTES OPERATIVOS v3.1</div>
                 <div class="status-line"><span class="status-dot"></span><span>SYSTEM ONLINE</span></div>
             </div>
             <form id="loginForm" class="login-form">
@@ -267,12 +272,34 @@
                     <div class="user-info"><span class="user-icon">◉</span> <span id="currentUserDisplay"></span></div>
                 </div>
 
+                <!-- FILTROS: Departamento + Fecha -->
                 <div class="panel filters-panel" style="margin-bottom: 1.5rem;">
                     <div class="filters">
-                        <label class="cyber-label" style="margin:0;"><span class="label-prefix">&gt;</span>FILTRAR POR DEPARTAMENTO:</label>
-                        <select id="dashboardDeptFilter" style="min-width: 250px;">
+                        <label class="filter-label"><span class="label-prefix">&gt;</span>DEPARTAMENTO:</label>
+                        <select id="dashboardDeptFilter" style="min-width: 220px;">
                             <option value="">◈ TODOS LOS DEPARTAMENTOS</option>
                         </select>
+
+                        <label class="filter-label"><span class="label-prefix">&gt;</span>RANGO DE FECHA:</label>
+                        <select id="dashboardDateRange" style="min-width: 200px;">
+                            <option value="today">📅 HOY</option>
+                            <option value="7days">📅 ÚLTIMOS 7 DÍAS</option>
+                            <option value="30days">📅 ÚLTIMOS 30 DÍAS</option>
+                            <option value="thisMonth">📅 ESTE MES</option>
+                            <option value="lastMonth">📅 MES ANTERIOR</option>
+                            <option value="custom">📅 RANGO PERSONALIZADO</option>
+                            <option value="all" selected>◈ TODO EL HISTÓRICO</option>
+                        </select>
+
+                        <!-- Rango personalizado (oculto por defecto) -->
+                        <div id="customDateRange" style="display:none; gap: 0.5rem; align-items: center;">
+                            <input type="date" id="dateFrom" title="Desde">
+                            <span style="color: var(--text-muted);">→</span>
+                            <input type="date" id="dateTo" title="Hasta">
+                        </div>
+                    </div>
+                    <div id="activeFilterDisplay" style="padding: 0.5rem 1.5rem; display:none;">
+                        <span class="date-range-display" id="filterDisplayText"></span>
                     </div>
                 </div>
 
@@ -516,7 +543,8 @@
         let appState = { 
             currentUser: null, departments: [], reportTypes: [], reports: [], users: [], 
             currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null,
-            dashboardDeptFilter: '', pendingDeleteAction: null
+            dashboardDeptFilter: '', dashboardDateRange: 'all', dashboardDateFrom: null, dashboardDateTo: null,
+            pendingDeleteAction: null
         };
         
         const CryptoUtils = {
@@ -591,6 +619,91 @@
             }
         };
 
+        // ============================================================
+        // 📅 FUNCIONES DE FILTRO DE FECHA
+        // ============================================================
+        function getDateRange(rangeType) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            switch (rangeType) {
+                case 'today':
+                    return { from: today, to: new Date(today.getTime() + 86400000), label: 'HOY' };
+                
+                case '7days': {
+                    const from = new Date(today);
+                    from.setDate(from.getDate() - 6);
+                    return { from, to: new Date(today.getTime() + 86400000), label: 'ÚLTIMOS 7 DÍAS' };
+                }
+                
+                case '30days': {
+                    const from = new Date(today);
+                    from.setDate(from.getDate() - 29);
+                    return { from, to: new Date(today.getTime() + 86400000), label: 'ÚLTIMOS 30 DÍAS' };
+                }
+                
+                case 'thisMonth': {
+                    const from = new Date(now.getFullYear(), now.getMonth(), 1);
+                    const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                    return { from, to, label: 'ESTE MES (' + from.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) + ')' };
+                }
+                
+                case 'lastMonth': {
+                    const from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                    const to = new Date(now.getFullYear(), now.getMonth(), 1);
+                    return { from, to, label: 'MES ANTERIOR (' + from.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) + ')' };
+                }
+                
+                case 'custom': {
+                    const fromStr = document.getElementById('dateFrom').value;
+                    const toStr = document.getElementById('dateTo').value;
+                    if (!fromStr || !toStr) return null;
+                    const from = new Date(fromStr);
+                    const to = new Date(toStr);
+                    to.setDate(to.getDate() + 1); // Incluir el día final
+                    return { from, to, label: `RANGO: ${fromStr} → ${toStr}` };
+                }
+                
+                case 'all':
+                    return { from: new Date(0), to: new Date(9999, 0, 1), label: 'TODO EL HISTÓRICO' };
+                
+                default:
+                    return { from: new Date(0), to: new Date(9999, 0, 1), label: 'TODO EL HISTÓRICO' };
+            }
+        }
+
+        function formatDateShort(date) {
+            return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        // Mostrar/ocultar rango personalizado
+        document.getElementById('dashboardDateRange').addEventListener('change', (e) => {
+            const customRange = document.getElementById('customDateRange');
+            if (e.target.value === 'custom') {
+                customRange.style.display = 'flex';
+                // Establecer valores por defecto (último mes)
+                const today = new Date();
+                const lastMonth = new Date(today);
+                lastMonth.setMonth(lastMonth.getMonth() - 1);
+                if (!document.getElementById('dateFrom').value) {
+                    document.getElementById('dateFrom').value = lastMonth.toISOString().split('T')[0];
+                    document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+                }
+            } else {
+                customRange.style.display = 'none';
+            }
+            appState.dashboardDateRange = e.target.value;
+            updateDashboard();
+        });
+
+        // Actualizar cuando cambian las fechas personalizadas
+        document.getElementById('dateFrom').addEventListener('change', () => {
+            if (appState.dashboardDateRange === 'custom') updateDashboard();
+        });
+        document.getElementById('dateTo').addEventListener('change', () => {
+            if (appState.dashboardDateRange === 'custom') updateDashboard();
+        });
+
         // CLAVE MAESTRA
         function requestMasterKey(action) {
             return new Promise((resolve) => {
@@ -651,7 +764,7 @@
         });
 
         function clearAppState() {
-            appState = { currentUser: null, departments: [], reportTypes: [], reports: [], users: [], currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null, dashboardDeptFilter: '', pendingDeleteAction: null };
+            appState = { currentUser: null, departments: [], reportTypes: [], reports: [], users: [], currentFields: [], editingReportId: null, editingDepartmentId: null, editingReportTypeId: null, dashboardDeptFilter: '', dashboardDateRange: 'all', dashboardDateFrom: null, dashboardDateTo: null, pendingDeleteAction: null };
             document.getElementById('loginForm').reset(); document.getElementById('loginError').style.display = 'none';
             ['statsGrid', 'recentReportsList', 'reportsList', 'departmentsList', 'reportTypesList', 'usersList'].forEach(id => document.getElementById(id).innerHTML = '');
             document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
@@ -690,11 +803,45 @@
         }
         document.getElementById('dashboardDeptFilter').addEventListener('change', (e) => { appState.dashboardDeptFilter = e.target.value; updateDashboard(); });
 
-        // DASHBOARD - Muestra TODOS los reportes ordenados por fecha (histórico completo)
+        // ============================================================
+        // 📅 DASHBOARD CON FILTRO DE FECHA
+        // ============================================================
         function updateDashboard() {
             const statsGrid = document.getElementById('statsGrid');
             const deptFilter = appState.dashboardDeptFilter;
-            const filteredReports = deptFilter ? appState.reports.filter(r => r.departmentId === deptFilter) : appState.reports;
+            const dateRangeType = appState.dashboardDateRange;
+            
+            // Obtener rango de fechas
+            const dateRange = getDateRange(dateRangeType);
+            
+            // Filtrar por departamento
+            let filteredReports = deptFilter 
+                ? appState.reports.filter(r => r.departmentId === deptFilter)
+                : [...appState.reports];
+            
+            // Filtrar por fecha
+            if (dateRange) {
+                filteredReports = filteredReports.filter(r => {
+                    const reportDate = new Date(r.createdAt);
+                    return reportDate >= dateRange.from && reportDate < dateRange.to;
+                });
+            }
+            
+            // Mostrar indicador de filtro activo
+            const filterDisplay = document.getElementById('activeFilterDisplay');
+            const filterText = document.getElementById('filterDisplayText');
+            if (dateRangeType !== 'all' || deptFilter) {
+                filterDisplay.style.display = 'block';
+                let text = '📊 FILTRO ACTIVO: ';
+                if (deptFilter) {
+                    const dept = appState.departments.find(d => d.id === deptFilter);
+                    text += (dept ? dept.name : 'DEPTO') + ' | ';
+                }
+                text += dateRange ? dateRange.label : '';
+                filterText.textContent = text;
+            } else {
+                filterDisplay.style.display = 'none';
+            }
             
             const deptStats = appState.departments.map(dept => ({ 
                 name: dept.name, color: dept.color || '#00f0ff', 
@@ -706,19 +853,20 @@
             const totalPending = filteredReports.filter(r => r.status === 'pendiente').length;
             
             statsGrid.innerHTML = `
-                <div class="stat-card"><h3>TOTAL REPORTES</h3><p class="stat-number">${filteredReports.length}</p><p>${deptFilter ? 'filtrados' : 'todos los registros'}</p></div>
+                <div class="stat-card"><h3>TOTAL REPORTES</h3><p class="stat-number">${filteredReports.length}</p><p>${dateRange ? dateRange.label : 'seleccionado'}</p></div>
                 <div class="stat-card"><h3>VERIFICADOS</h3><p class="stat-number" style="color: var(--success);">${totalVerified}</p><p>por admin</p></div>
                 <div class="stat-card"><h3>PENDIENTES</h3><p class="stat-number" style="color: var(--warning);">${totalPending}</p><p>de verificación</p></div>
                 ${deptStats.map(stat => `<div class="stat-card"><h3>${stat.name.toUpperCase()}</h3><p class="stat-number" style="color: ${stat.color}; text-shadow: 0 0 15px ${stat.color};">${stat.count}</p><p>${stat.verified} verificados</p></div>`).join('')}
             `;
             
-            // 📅 Ordenar por fecha (más reciente primero) - mostrar los 15 más recientes
-            const recent = [...filteredReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 15);
+            // 📅 Ordenar por fecha (más reciente primero) - mostrar TODOS los del rango
+            const sorted = [...filteredReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             const recentList = document.getElementById('recentReportsList');
-            if (recent.length === 0) {
-                recentList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">◈</div><h3>SIN REPORTES</h3><p>// NO HAY DATOS ' + (deptFilter ? 'EN ESTE DEPARTAMENTO' : 'REGISTRADOS') + '</p></div>';
+            
+            if (sorted.length === 0) {
+                recentList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">◈</div><h3>SIN REPORTES</h3><p>// NO HAY DATOS EN EL PERIODO SELECCIONADO</p></div>';
             } else {
-                recentList.innerHTML = recent.map(r => createReportCard(r)).join('');
+                recentList.innerHTML = sorted.map(r => createReportCard(r)).join('');
             }
         }
 
@@ -792,7 +940,6 @@
             document.getElementById('filterDepartment').value = ''; document.getElementById('filterReportType').value = ''; document.getElementById('filterStatus').value = ''; updateReportsList();
         });
 
-        // LISTA DE REPORTES - Siempre muestra todo, ordenado por fecha
         function updateReportsList() {
             const deptFilter = document.getElementById('filterDepartment').value;
             const typeFilter = document.getElementById('filterReportType').value;
@@ -803,7 +950,6 @@
             if (typeFilter) filtered = filtered.filter(r => r.reportTypeId === typeFilter);
             if (statusFilter) filtered = filtered.filter(r => r.status === statusFilter);
             
-            // 📅 Ordenar por fecha (más reciente primero) - SIEMPRE
             filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             
             const list = document.getElementById('reportsList');
@@ -814,7 +960,6 @@
             }
         }
 
-        // TARJETA DE REPORTE - Muestra TODA la información siempre
         function createReportCard(report) {
             const department = appState.departments.find(d => d.id === report.departmentId);
             const reportType = appState.reportTypes.find(t => t.id === report.reportTypeId);
@@ -826,14 +971,12 @@
                 fieldsHTML = Object.entries(report.fields).filter(([_, value]) => value !== '' && value !== null && value !== undefined).map(([key, value]) => `<div class="report-field"><strong>${key}:</strong> ${value}</div>`).join('');
             }
             
-            // Información de verificación (si fue verificado)
             let verifiedInfoHTML = '';
             if (report.status === 'verificado' && report.verifiedBy && report.verifiedAt) {
                 const verifiedDate = new Date(report.verifiedAt).toLocaleString('es-ES');
                 verifiedInfoHTML = `<div class="verified-info">✓ VERIFICADO POR: ${report.verifiedBy.toUpperCase()} | ${verifiedDate}</div>`;
             }
             
-            // Botón de verificar SOLO para admin y SOLO si está pendiente
             const verifyButton = (isAdmin && report.status === 'pendiente') 
                 ? `<button class="btn btn-success btn-small" onclick="event.stopPropagation(); verifyReport('${report.id}')">✓ VERIFICAR</button>` 
                 : '';
@@ -868,7 +1011,6 @@
                 </div>`;
         }
 
-        // VER REPORTE - Muestra TODA la información completa
         function viewReport(id) {
             const report = appState.reports.find(r => r.id === id); if (!report) return;
             const department = appState.departments.find(d => d.id === report.departmentId);
@@ -930,7 +1072,6 @@
             openModal('reportModal');
         }
 
-        // ✓ VERIFICAR REPORTE - SOLO ADMIN
         async function verifyReport(id) {
             if (appState.currentUser.role !== 'admin') {
                 alert('⚠ SOLO ADMINISTRADORES PUEDEN VERIFICAR REPORTES');
@@ -949,7 +1090,6 @@
             } 
         }
 
-        // ELIMINAR REPORTE - Requiere clave maestra
         async function deleteReport(id) { 
             const authorized = await requestMasterKey('deleteReport');
             if (!authorized) return;
